@@ -2,6 +2,12 @@
 
 All notable changes to the XMemo Claude plugin are documented here.
 
+## 1.0.14 - 2026-12-16
+
+- Restore the checkpoint Hook from 1.0.4, now that XMemo is a Verified organization in the Anthropic Directory. `hooks/hooks.json` is the same seven-event command hook as 1.0.4; `scripts/checkpoint-hook.js` is the 1.0.10 revision of the same script, which accepts only a successful `update_state` receipt from the plugin's own connection. The Skill-driven status line and `/xmemo:checkpoint` from 1.0.11 stay.
+- Ship no images or fonts. The directory refused 1.0.13 because its images differed from the live version: the architecture diagram had been redrawn and its SVG source removed. The icon and the diagram now live under `docs/assets/` in the source repository, the README loads them from the CDN, and `plugin.json` no longer declares `icon`.
+- The package validator checks the Hook again and rejects any image or font in the package. The release builder skips the two rules for unverified organizations (DC-10, DC-11) and adds DC-12, no images or fonts.
+
 ## 1.0.13 - 2026-11-15
 
 - Remove the editor-only JSON schema field from `plugin.json`. The directory policy check held 1.0.12 for an environment-read finding on `plugin.json`, and that field's name was the only variable-like name in the package. The plugin reads nothing from the user's environment, and neither Claude Code nor the directory reads that field.

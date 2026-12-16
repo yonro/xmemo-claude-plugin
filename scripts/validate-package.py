@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -15,21 +14,42 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
 MCP_CONFIG = ROOT / ".mcp.json"
+HOOK_CONFIG = ROOT / "hooks" / "hooks.json"
+CHECKPOINT_HOOK = ROOT / "scripts" / "checkpoint-hook.js"
+CHECKPOINT_HOOK_TEST = ROOT / "scripts" / "test-checkpoint-hook.js"
 SKILLS_ROOT = ROOT / "skills"
 
-# The Anthropic Directory accepts hooks of any type, scripts, and files outside a
-# short list of types only from Verified organizations. The plugin ships Skills,
-# documents, images, and the MCP configuration only.
-ALLOWED_EXTENSIONS = {
-    ".md", ".markdown", ".txt", ".json", ".yaml", ".yml",
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
-}
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
+# XMemo is a Verified organization in the Anthropic Directory, so the plugin may
+# ship its command hook and the Node.js script it runs. Everything else stays
+# Markdown, text, JSON, or YAML.
+ALLOWED_EXTENSIONS = {".md", ".markdown", ".txt", ".json", ".yaml", ".yml"}
+ALLOWED_SCRIPTS = {"scripts/checkpoint-hook.js"}
 ALLOWED_PLAIN_NAMES = {"LICENSE", "README", ".gitignore"}
+# The Directory refuses an update whose images or fonts differ from the live
+# version, and cannot check new ones. The package ships none at all: the README
+# images live under docs/assets/ in the source repository and load from the CDN.
+IMAGE_AND_FONT_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".bmp", ".tif", ".tiff",
+    ".avif", ".heic", ".woff", ".woff2", ".ttf", ".otf", ".eot",
+}
 # Repository-only paths that never reach the release artifact (release-policy.json).
-REPO_ONLY_PARTS = {".git", ".github", "docs", "scripts"}
-REPO_ONLY_FILES = {".gitattributes", ".gitignore"}
-HOOK_MANIFEST_KEYS = {"hooks"}
+# scripts/checkpoint-hook.js is the one file under scripts/ that ships.
+REPO_ONLY_PARTS = {".git", ".github", "docs"}
+REPO_ONLY_FILES = {
+    ".gitattributes", ".gitignore",
+    "scripts/test-checkpoint-hook.js", "scripts/validate-package.py",
+}
+
+EXPECTED_HOOK_EVENTS = {
+    "SessionStart",
+    "PostToolBatch",
+    "TaskCompleted",
+    "PreCompact",
+    "Stop",
+    "StopFailure",
+    "SessionEnd",
+}
+HOOK_ARGS = ["${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint-hook.js"]
 
 EXPECTED_SKILLS = {
     "audit-progress",
@@ -103,8 +123,9 @@ REQUIRED_FILES = {
     ROOT / "SECURITY.md",
     ROOT / "LICENSE",
     ROOT / "CHANGELOG.md",
-    ROOT / "assets" / "icon.png",
-    ROOT / "assets" / "claude-memory-flow.png",
+    HOOK_CONFIG,
+    CHECKPOINT_HOOK,
+    CHECKPOINT_HOOK_TEST,
     ROOT / "examples" / "workflow-prompts.md",
     ROOT / "skills" / "audit-progress" / "assets" / "progress-audit-template.md",
     ROOT / "skills" / "plan-project" / "assets" / "execution-plan-template.md",
@@ -127,7 +148,7 @@ SECRET_PATTERNS = {
     ),
 }
 
-# Skills use only the plugin's own OAuth connection, never the claude.ai
+# Skills and the Hook use only the plugin's own OAuth connection, never the claude.ai
 # Connector's tools (mcp__claude_ai_*) or its credentials.
 FOREIGN_CONNECTION_TOOL = re.compile(r"claude_ai_", re.IGNORECASE)
 
@@ -141,9 +162,12 @@ SENSITIVE_WORDING = re.compile(
 )
 
 # The same check held 1.0.12 (MCP_FORWARDS_CREDENTIAL_ENV) on plugin.json, whose
-# only dollar-prefixed name was the editor-only schema key. Shipped files carry
-# no dollar-prefixed name at all, so nothing can look like an environment read.
+# only dollar-prefixed name was the editor-only schema key. Shipped documents and
+# configuration carry no dollar-prefixed name, with two exceptions: hooks.json
+# names the hook script through Claude Code's ${CLAUDE_PLUGIN_ROOT}, and the
+# hook script's JavaScript template literals use ${...} for string interpolation.
 DOLLAR_NAME = re.compile(r"\$(?:\{|\(|[A-Za-z_])")
+ALLOWED_DOLLAR_NAME = "${CLAUDE_PLUGIN_ROOT}"
 
 PROFILE = "repo"
 
@@ -154,13 +178,19 @@ def configure(root: Path, profile: str) -> None:
     The "directory" profile validates the claude-directory artifact, which carries
     the runtime plugin without repository-only development files.
     """
-    global ROOT, MANIFEST, MCP_CONFIG, SKILLS_ROOT, REQUIRED_FILES, PROFILE
+    global ROOT, MANIFEST, MCP_CONFIG, HOOK_CONFIG, CHECKPOINT_HOOK, CHECKPOINT_HOOK_TEST
+    global SKILLS_ROOT, REQUIRED_FILES, PROFILE
     old_root = ROOT
     ROOT = root.resolve()
     MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
     MCP_CONFIG = ROOT / ".mcp.json"
+    HOOK_CONFIG = ROOT / "hooks" / "hooks.json"
+    CHECKPOINT_HOOK = ROOT / "scripts" / "checkpoint-hook.js"
+    CHECKPOINT_HOOK_TEST = ROOT / "scripts" / "test-checkpoint-hook.js"
     SKILLS_ROOT = ROOT / "skills"
     REQUIRED_FILES = {ROOT / path.relative_to(old_root) for path in REQUIRED_FILES}
+    if profile == "directory":
+        REQUIRED_FILES.discard(CHECKPOINT_HOOK_TEST)
     PROFILE = profile
 
 
@@ -200,6 +230,11 @@ def validate_manifest(errors: list[str]) -> None:
     author = manifest.get("author")
     if not isinstance(author, dict) or author.get("email") != "support@xmemo.dev":
         fail(errors, "plugin.json author.email must be support@xmemo.dev")
+
+    if "icon" in manifest:
+        fail(errors, "plugin.json must not declare 'icon': the package ships no images")
+    if "hooks" in manifest:
+        fail(errors, "plugin.json must not declare 'hooks': Claude Code loads hooks/hooks.json")
 
 
 def validate_mcp(errors: list[str]) -> None:
@@ -248,53 +283,107 @@ def runtime_files() -> list[Path]:
         if relative.parts[0] == ".git":
             continue
         if PROFILE == "repo" and (
-            relative.parts[0] in REPO_ONLY_PARTS or str(relative) in REPO_ONLY_FILES
+            relative.parts[0] in REPO_ONLY_PARTS or relative.as_posix() in REPO_ONLY_FILES
         ):
             continue
         files.append(path)
     return files
 
 
-def validate_no_hooks(errors: list[str]) -> None:
-    manifest = load_json(MANIFEST, errors)
-    for key in sorted(HOOK_MANIFEST_KEYS & set(manifest)):
-        fail(errors, f"plugin.json must not declare {key!r}: the plugin ships no hooks")
+def validate_hooks(errors: list[str]) -> None:
+    """The checkpoint command hook, as shipped in 1.0.4 to 1.0.10."""
+    config = load_json(HOOK_CONFIG, errors)
+    hooks = config.get("hooks", {})
+    if set(config) != {"hooks"}:
+        fail(errors, "hooks/hooks.json must contain only the hooks object")
+    if set(hooks) != EXPECTED_HOOK_EVENTS:
+        fail(
+            errors,
+            "hooks/hooks.json must contain the exact checkpoint lifecycle events; "
+            f"expected={sorted(EXPECTED_HOOK_EVENTS)}, actual={sorted(hooks)}",
+        )
+
+    for event, groups in hooks.items():
+        if not isinstance(groups, list) or not groups:
+            fail(errors, f"hooks/hooks.json {event} must contain a non-empty group list")
+            continue
+        for group in groups:
+            handlers = group.get("hooks", []) if isinstance(group, dict) else []
+            if not handlers:
+                fail(errors, f"hooks/hooks.json {event} group requires handlers")
+                continue
+            for handler in handlers:
+                if handler.get("type") != "command":
+                    fail(errors, f"hooks/hooks.json {event} must use command hooks")
+                if handler.get("command") != "node":
+                    fail(errors, f"hooks/hooks.json {event} must execute with node")
+                if handler.get("args") != HOOK_ARGS:
+                    fail(errors, f"hooks/hooks.json {event} must use exec-form plugin-root args")
+
     for path in runtime_files():
-        relative = path.relative_to(ROOT)
-        if relative.parts[0] == "hooks" or path.name in ("hooks.json", "monitors.json"):
-            fail(
-                errors,
-                f"{relative.as_posix()} defines hooks; the Anthropic Directory accepts "
-                "hooks of any type only from Verified organizations",
-            )
+        relative = path.relative_to(ROOT).as_posix()
+        if relative != "hooks/hooks.json" and (
+            relative.startswith("hooks/") or path.name in ("hooks.json", "monitors.json")
+        ):
+            fail(errors, f"{relative}: the plugin ships only hooks/hooks.json")
+
+    source = CHECKPOINT_HOOK.read_text(encoding="utf-8")
+    forbidden = (
+        ("raw transcript access", "transcript_path"),
+        ("network client", "node:http"),
+        ("network client", "node:https"),
+        ("network client", "node:net"),
+        ("child process execution", "node:child_process"),
+    )
+    for label, marker in forbidden:
+        if marker in source:
+            fail(errors, f"checkpoint-hook.js contains forbidden {label}: {marker}")
+    for marker in (
+        "stop_hook_active",
+        "CLAUDE_PLUGIN_DATA",
+        '"mcp__plugin_xmemo_xmemo__update_state"',
+        "raw transcripts",
+    ):
+        if marker not in source:
+            fail(errors, f"checkpoint-hook.js is missing safety marker {marker!r}")
 
 
 def validate_file_types(errors: list[str]) -> None:
     for path in runtime_files():
         relative = path.relative_to(ROOT).as_posix()
         suffix = path.suffix.lower()
-        if suffix not in ALLOWED_EXTENSIONS and path.name not in ALLOWED_PLAIN_NAMES:
-            fail(errors, f"{relative} is not an allowed file type for the Anthropic Directory")
+        if suffix in IMAGE_AND_FONT_EXTENSIONS:
+            fail(
+                errors,
+                f"{relative} is an image or font; the package ships none, so an update "
+                "never changes images the Directory cannot check",
+            )
+        elif (
+            suffix not in ALLOWED_EXTENSIONS
+            and path.name not in ALLOWED_PLAIN_NAMES
+            and relative not in ALLOWED_SCRIPTS
+        ):
+            fail(errors, f"{relative} is not an allowed file type for the plugin")
         data = path.read_bytes()
         if data.startswith(b"#!"):
             fail(errors, f"{relative} must not start with #!")
-        if suffix not in IMAGE_EXTENSIONS:
-            if b"\0" in data:
-                fail(errors, f"{relative} must not contain NUL bytes")
-            try:
-                data.decode("utf-8")
-            except UnicodeDecodeError:
-                fail(errors, f"{relative} must be UTF-8 text")
+        if b"\0" in data:
+            fail(errors, f"{relative} must not contain NUL bytes")
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            fail(errors, f"{relative} must be UTF-8 text")
         if relative.startswith(".claude-plugin/") and relative != ".claude-plugin/plugin.json":
             fail(errors, f"{relative}: .claude-plugin may hold only plugin.json")
 
 
 def validate_neutral_wording(errors: list[str]) -> None:
     for path in runtime_files():
-        if path.suffix.lower() in IMAGE_EXTENSIONS:
+        if path.suffix.lower() in IMAGE_AND_FONT_EXTENSIONS:
             continue
         relative = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
+        check_dollar = relative not in ALLOWED_SCRIPTS
         for number, line in enumerate(text.splitlines(), start=1):
             match = SENSITIVE_WORDING.search(line)
             if match:
@@ -303,11 +392,17 @@ def validate_neutral_wording(errors: list[str]) -> None:
                     f"{relative}:{number} names {match.group(0)!r}; "
                     "say 'sign-in details' instead",
                 )
-            if DOLLAR_NAME.search(line):
+            if check_dollar and DOLLAR_NAME.search(line.replace(ALLOWED_DOLLAR_NAME, "")):
                 fail(
                     errors,
                     f"{relative}:{number} has a dollar-prefixed name, which the "
                     "Directory can read as an environment variable",
+                )
+            if ALLOWED_DOLLAR_NAME in line and relative != "hooks/hooks.json":
+                fail(
+                    errors,
+                    f"{relative}:{number} names {ALLOWED_DOLLAR_NAME}, which only "
+                    "hooks/hooks.json may use",
                 )
 
 
@@ -315,6 +410,8 @@ def validate_connection_ownership(errors: list[str]) -> None:
     runtime_files = [
         MANIFEST,
         MCP_CONFIG,
+        HOOK_CONFIG,
+        CHECKPOINT_HOOK,
         ROOT / "README.md",
         ROOT / "PRIVACY.md",
         ROOT / "SECURITY.md",
@@ -417,47 +514,30 @@ def validate_skills(errors: list[str]) -> None:
         )
 
 
-def validate_assets_and_readme(errors: list[str]) -> None:
+def validate_readme(errors: list[str]) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    icon = ROOT / "assets" / "icon.png"
-    diagram_png = ROOT / "assets" / "claude-memory-flow.png"
-
-    png = icon.read_bytes()
-    if png[:8] != b"\x89PNG\r\n\x1a\n":
-        fail(errors, "assets/icon.png must be a valid PNG")
-    elif len(png) < 24:
-        fail(errors, "assets/icon.png is truncated")
-    else:
-        width, height = struct.unpack(">II", png[16:24])
-        if width != height:
-            fail(errors, "assets/icon.png must be square")
-
-    rendered_diagram = diagram_png.read_bytes()
-    if rendered_diagram[:8] != b"\x89PNG\r\n\x1a\n" or len(rendered_diagram) < 24:
-        fail(errors, "assets/claude-memory-flow.png must be a valid PNG")
-    else:
-        width, height = struct.unpack(">II", rendered_diagram[16:24])
-        if (width, height) != (1200, 420):
-            fail(errors, "assets/claude-memory-flow.png must be 1200 x 420 px")
-
     required_readme_references = {
-        "assets/icon.png",
-        "assets/claude-memory-flow.png",
         "examples/workflow-prompts.md",
         "PRIVACY.md",
         "SECURITY.md",
         "CHANGELOG.md",
+        "hooks/hooks.json",
+        "scripts/checkpoint-hook.js",
     } | {f"skills/{name}/SKILL.md" for name in EXPECTED_SKILLS}
-    for removed in ("scripts/checkpoint-hook.js", "hooks/hooks.json", "claude-memory-flow.svg"):
-        if removed in readme:
-            fail(errors, f"README.md must not reference {removed}, which the plugin no longer ships")
     for reference in sorted(required_readme_references):
         if reference not in readme:
             fail(errors, f"README.md is missing required reference: {reference}")
 
-    expected_cdn = "cdn.jsdelivr.net/gh/yonro/xmemo-claude-plugin@main/assets/"
-    if expected_cdn not in readme:
-        fail(errors, "README.md must use the public CDN asset path")
+    # README images load from the source repository through the CDN; the
+    # package itself carries no image file and no relative image path.
+    expected_cdn = "https://cdn.jsdelivr.net/gh/yonro/xmemo-claude-plugin@main/docs/assets/"
+    for target in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", readme):
+        if "img.shields.io" in target:
+            continue
+        if not target.startswith(expected_cdn):
+            fail(errors, f"README.md image {target} must load from {expected_cdn}")
+    if re.search(r"(?<![\w/])assets/(?:icon|claude-memory-flow)", readme.replace(expected_cdn, "")):
+        fail(errors, "README.md must not name a bundled image path; the package ships none")
 
 
 def validate_secrets(errors: list[str]) -> None:
@@ -493,12 +573,12 @@ def main() -> int:
     if not errors:
         validate_manifest(errors)
         validate_mcp(errors)
-        validate_no_hooks(errors)
+        validate_hooks(errors)
         validate_file_types(errors)
         validate_neutral_wording(errors)
         validate_connection_ownership(errors)
         validate_skills(errors)
-        validate_assets_and_readme(errors)
+        validate_readme(errors)
         validate_secrets(errors)
 
     if errors:
@@ -511,8 +591,8 @@ def main() -> int:
     print(f"- manifest: {MANIFEST.relative_to(ROOT)}")
     print("- MCP endpoint: https://xmemo.dev/mcp")
     print(f"- professional Skill suite documented: {len(EXPECTED_SKILLS)} skills")
-    print("- hooks: none; checkpoints come from the Skills")
-    print("- shipped file types: Markdown, text, JSON, YAML, and allowed images only")
+    print(f"- checkpoint lifecycle hooks: {len(EXPECTED_HOOK_EVENTS)} events, one Node.js script")
+    print("- shipped file types: Markdown, text, JSON, YAML, and the hook script; no images or fonts")
     print(f"- Skill tool routing documented: {len(EXPECTED_CLAUDE_TOOLS)} tools")
     print("- credential scan: clean")
     return 0
