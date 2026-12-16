@@ -39,10 +39,12 @@ function pending() {
   return JSON.parse(fs.readFileSync(path.join(temporary, "checkpoint-hooks", file), "utf8")).dirty;
 }
 
-function run(event) {
+function run(event, extraEnv = {}) {
+  const env = { ...process.env, CLAUDE_PLUGIN_DATA: temporary, ...extraEnv };
+  if (!("CLAUDE_PROJECT_DIR" in extraEnv)) delete env.CLAUDE_PROJECT_DIR;
   const result = spawnSync(process.execPath, [HOOK], {
     cwd: ROOT,
-    env: { ...process.env, CLAUDE_PLUGIN_DATA: temporary },
+    env,
     input: JSON.stringify({
       session_id: "test-session",
       cwd: project,
@@ -195,6 +197,65 @@ try {
   const resumed = run({ hook_event_name: "SessionStart", source: "resume" });
   assert.equal(resumed.hookSpecificOutput.hookEventName, "SessionStart");
   assert.match(resumed.hookSpecificOutput.additionalContext, /interrupted or unsaved/);
+
+  // After a compaction inside the same session, SessionStart stays quiet unless a
+  // real interruption was recorded; the forced Stop reminder covers compaction.
+  const compactData = fs.mkdtempSync(path.join(os.tmpdir(), "xmemo-hook-compact-"));
+  try {
+    const env = { CLAUDE_PLUGIN_DATA: compactData };
+    run({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] }, env);
+    run({ hook_event_name: "PreCompact", trigger: "auto" }, env);
+    assert.equal(run({ hook_event_name: "SessionStart", source: "compact" }, env), null);
+    run({ hook_event_name: "SessionEnd", reason: "other" }, env);
+    assert.match(
+      run({ hook_event_name: "SessionStart", source: "compact" }, env).hookSpecificOutput.additionalContext,
+      /interrupted or unsaved/
+    );
+  } finally {
+    fs.rmSync(compactData, { recursive: true, force: true });
+  }
+
+  // One session keeps one state file even after Claude runs cd: the state is
+  // keyed on CLAUDE_PROJECT_DIR, so a save from a subdirectory clears it.
+  const cdData = fs.mkdtempSync(path.join(os.tmpdir(), "xmemo-hook-cd-"));
+  try {
+    const sub = path.join(project, "sub");
+    fs.mkdirSync(sub, { recursive: true });
+    const env = { CLAUDE_PLUGIN_DATA: cdData, CLAUDE_PROJECT_DIR: project };
+    run({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] }, env);
+    run({ hook_event_name: "PostToolBatch", cwd: sub, tool_calls: [{
+      tool_name: "mcp__plugin_xmemo_xmemo__update_state", tool_response: receipt()
+    }] }, env);
+    assert.equal(fs.readdirSync(path.join(cdData, "checkpoint-hooks")).length, 1);
+    assert.equal(run({ hook_event_name: "SessionStart", source: "startup" }, env), null);
+  } finally {
+    fs.rmSync(cdData, { recursive: true, force: true });
+  }
+
+  // A state file with fields of the wrong type is repaired, not fatal forever.
+  const badData = fs.mkdtempSync(path.join(os.tmpdir(), "xmemo-hook-bad-"));
+  try {
+    const env = { CLAUDE_PLUGIN_DATA: badData };
+    run({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] }, env);
+    const dir = path.join(badData, "checkpoint-hooks");
+    const file = path.join(dir, fs.readdirSync(dir)[0]);
+    const broken = JSON.parse(fs.readFileSync(file, "utf8"));
+    Object.assign(broken, { reasons: null, activityCount: "6", recovery: { reasons: 5 } });
+    fs.writeFileSync(file, JSON.stringify(broken));
+    for (let i = 0; i < 6; i += 1) {
+      run({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] }, env);
+    }
+    const repaired = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.deepEqual(repaired.reasons, ["workspace_changed"]);
+    assert.equal(repaired.activityCount, 6);
+    assert.equal(repaired.recovery, null);
+    assert.match(
+      run({ hook_event_name: "Stop", stop_hook_active: false }, env).hookSpecificOutput.additionalContext,
+      /XMemo checkpoint due/
+    );
+  } finally {
+    fs.rmSync(badData, { recursive: true, force: true });
+  }
 
   const persisted = fs
     .readdirSync(path.join(temporary, "checkpoint-hooks"))

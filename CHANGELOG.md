@@ -5,6 +5,7 @@ All notable changes to the XMemo Claude plugin are documented here.
 ## 1.0.14 - 2026-12-16
 
 - Restore the checkpoint Hook from 1.0.4, now that XMemo is a Verified organization in the Anthropic Directory. `hooks/hooks.json` is the same seven-event command hook as 1.0.4; `scripts/checkpoint-hook.js` is the 1.0.10 revision of the same script, which accepts only a successful `update_state` receipt from the plugin's own connection. The Skill-driven status line and `/xmemo:checkpoint` from 1.0.11 stay.
+- Hook fixes over 1.0.10: key the local state on the directory the session started in (`CLAUDE_PROJECT_DIR`) instead of the current directory, so a `cd` no longer splits one session's activity or leaves a stale reminder; stay quiet at the SessionStart that follows a compaction unless a real interruption was recorded; repair a state file with fields of the wrong type instead of failing silently from then on; and point Cowork users to the plugin's Connectors tab as well as `/mcp`.
 - Ship no images or fonts. The directory refused 1.0.13 because its images differed from the live version: the architecture diagram had been redrawn and its SVG source removed. The icon and the diagram now live under `docs/assets/` in the source repository, the README loads them from the CDN, and `plugin.json` no longer declares `icon`.
 - The package validator checks the Hook again and rejects any image or font in the package. The release builder skips the two rules for unverified organizations (DC-10, DC-11) and adds DC-12, no images or fonts.
 

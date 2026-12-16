@@ -33,8 +33,12 @@ function readInput() {
   }
 }
 
+// The hook input's cwd follows Claude's cd commands, so one session could spread
+// its activity over several state files. Key the state on the directory the
+// session started in, which Claude Code exports to every command hook.
 function normalizeProject(cwd) {
-  const resolved = path.resolve(String(cwd || process.cwd()));
+  const root = process.env.CLAUDE_PROJECT_DIR || cwd || process.cwd();
+  const resolved = path.resolve(String(root));
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 
@@ -76,13 +80,37 @@ function loadState(location) {
   }
   try {
     const state = JSON.parse(fs.readFileSync(location.file, "utf8"));
-    if (state.version !== STATE_VERSION || state.projectKey !== location.projectKey) {
+    if (!state || typeof state !== "object" || Array.isArray(state) ||
+        state.version !== STATE_VERSION || state.projectKey !== location.projectKey) {
       return emptyState(location.projectKey);
     }
-    return { ...emptyState(location.projectKey), ...state };
+    return sanitizeState({ ...emptyState(location.projectKey), ...state }, location.projectKey);
   } catch {
     return emptyState(location.projectKey);
   }
+}
+
+// A state file with a field of the wrong type would make every later event throw
+// and the guard stay silent for good; reset just that field instead.
+function sanitizeState(state, projectKey) {
+  const clean = emptyState(projectKey);
+  const isCount = value => Number.isSafeInteger(value) && value >= 0;
+  const isTime = value => value === null || (Number.isFinite(value) && value > 0);
+  const isReasons = value => Array.isArray(value) && value.every(item => typeof item === "string");
+  if (typeof state.dirty === "boolean") clean.dirty = state.dirty;
+  if (typeof state.forceCheckpoint === "boolean") clean.forceCheckpoint = state.forceCheckpoint;
+  for (const key of ["activityCount", "writeCount"]) {
+    if (isCount(state[key])) clean[key] = state[key];
+  }
+  for (const key of ["firstDirtyAt", "lastActivityAt", "lastCheckpointAt", "lastPromptAt"]) {
+    if (isTime(state[key])) clean[key] = state[key];
+  }
+  if (isReasons(state.reasons)) clean.reasons = state.reasons.slice(-8);
+  const recovery = state.recovery;
+  if (recovery && typeof recovery === "object" && isReasons(recovery.reasons)) {
+    clean.recovery = recovery;
+  }
+  return clean;
 }
 
 function saveState(location, state) {
@@ -254,7 +282,8 @@ function onStop(input, state) {
         "milestone or handoff. Do not save raw transcripts, sign-in details, speculative claims, " +
         "or verbose reasoning. If no durable change exists or XMemo is unavailable, say " +
         "so briefly and do not fabricate a successful save. If the plugin-owned " +
-        "connection is not authorized, ask the user to authorize it through /mcp. " +
+        "connection is not authorized, ask the user to authorize it through /mcp in " +
+        "Claude Code or the plugin's Connectors tab in Cowork. " +
         "Saving through the claude.ai Connector does not clear this reminder."
     }
   };
@@ -278,8 +307,13 @@ function recordRecovery(input, state) {
   };
 }
 
-function onSessionStart(state) {
+function onSessionStart(input, state) {
   if (!state.recovery && !state.dirty) {
+    return null;
+  }
+  // SessionStart also fires after a compaction inside the same session. That is
+  // not an interrupted session: PreCompact already forced the next Stop reminder.
+  if (input.source === "compact" && !state.recovery) {
     return null;
   }
   const reasons = (state.recovery && state.recovery.reasons.length
@@ -334,7 +368,7 @@ function main() {
       recordRecovery(input, state);
       break;
     case "SessionStart":
-      output = onSessionStart(state);
+      output = onSessionStart(input, state);
       break;
     default:
       return;
