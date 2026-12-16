@@ -257,6 +257,75 @@ try {
     fs.rmSync(badData, { recursive: true, force: true });
   }
 
+  // Seen in a real Claude Code 2.1.347 session: Claude answered the reminder
+  // with "no checkpoint needed", and the next session still claimed an
+  // interrupted one. The reminder now covers the work so far.
+  const isolated = (label, body) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `xmemo-hook-${label}-`));
+    try {
+      const env = { CLAUDE_PLUGIN_DATA: dir };
+      const state = () => {
+        const folder = path.join(dir, "checkpoint-hooks");
+        return path.join(folder, fs.readdirSync(folder)[0]);
+      };
+      body((event) => run(event, env), state);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const sixWrites = { hook_event_name: "PostToolBatch", tool_calls: ["Edit", "Bash", "Write", "Bash", "Bash", "Bash"].map((tool_name) => ({ tool_name })) };
+  const stopEvent = { hook_event_name: "Stop", stop_hook_active: false, background_tasks: [], session_crons: [] };
+  const expireCooldown = (file) => {
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    saved.lastPromptAt -= 11 * 60 * 1000;
+    fs.writeFileSync(file, JSON.stringify(saved));
+  };
+
+  isolated("covered", (hook) => {
+    hook(sixWrites);
+    assert.ok(hook(stopEvent));
+    hook({ hook_event_name: "SessionEnd", reason: "other" });
+    assert.equal(hook({ hook_event_name: "SessionStart", source: "startup" }), null);
+  });
+
+  isolated("after-reminder", (hook) => {
+    hook(sixWrites);
+    assert.ok(hook(stopEvent));
+    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] });
+    hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
+    assert.match(hook({ hook_event_name: "SessionStart", source: "startup" }).hookSpecificOutput.additionalContext, /workspace_changed/);
+  });
+
+  isolated("failed-turn", (hook) => {
+    hook(sixWrites);
+    assert.ok(hook(stopEvent));
+    hook({ hook_event_name: "StopFailure", error: "server_error" });
+    assert.ok(hook({ hook_event_name: "SessionStart", source: "resume" }));
+  });
+
+  // Read-only work never asks for a checkpoint or reports an interruption.
+  isolated("read-only", (hook) => {
+    for (let i = 0; i < 3; i += 1) {
+      hook({ hook_event_name: "PostToolBatch", tool_calls: ["Bash", "WebFetch", "WebSearch", "Bash"].map((tool_name) => ({ tool_name })) });
+    }
+    assert.equal(hook(stopEvent), null);
+    hook({ hook_event_name: "SessionEnd", reason: "other" });
+    assert.equal(hook({ hook_event_name: "SessionStart", source: "startup" }), null);
+  });
+
+  // When no receipt can clear the marker (for example the plugin's own server
+  // is hidden), reminders repeat only after new sustained work, not every Stop.
+  isolated("repeat", (hook, state) => {
+    hook(sixWrites);
+    assert.ok(hook(stopEvent));
+    expireCooldown(state());
+    assert.equal(hook(stopEvent), null);
+    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] });
+    assert.equal(hook(stopEvent), null);
+    hook(sixWrites);
+    assert.match(hook(stopEvent).hookSpecificOutput.additionalContext, /XMemo checkpoint due \(workspace_changed/);
+  });
+
   const persisted = fs
     .readdirSync(path.join(temporary, "checkpoint-hooks"))
     .map((name) => fs.readFileSync(path.join(temporary, "checkpoint-hooks", name), "utf8"))

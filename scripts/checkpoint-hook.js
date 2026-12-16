@@ -228,6 +228,18 @@ function handleToolBatch(input, state) {
   }
 }
 
+// Work worth recovering in a later session: a workspace change, a completed
+// task, or a compaction that the Stop reminder has not yet covered. Read-only
+// activity alone never produces an "interrupted session" message.
+function unsavedWork(state) {
+  return state.dirty && (
+    state.writeCount > 0 ||
+    state.forceCheckpoint ||
+    state.reasons.includes("task_completed") ||
+    state.reasons.includes("context_compaction")
+  );
+}
+
 function checkpointDue(state) {
   if (!state.dirty) {
     return false;
@@ -263,12 +275,19 @@ function onStop(input, state) {
   ) {
     return null;
   }
-  state.lastPromptAt = now;
-  state.forceCheckpoint = false;
-
   const reasons = state.reasons.length
     ? state.reasons.join(", ")
     : "material project progress";
+  // The reminder covers the work so far, and Claude decides whether to save.
+  // The next reminder, and any later recovery message, needs new work. This
+  // also bounds the reminders when the plugin's own connection is unavailable
+  // and no receipt can clear the marker.
+  state.lastPromptAt = now;
+  state.forceCheckpoint = false;
+  state.activityCount = 0;
+  state.writeCount = 0;
+  state.reasons = [];
+  state.firstDirtyAt = now;
   return {
     hookSpecificOutput: {
       hookEventName: "Stop",
@@ -290,7 +309,10 @@ function onStop(input, state) {
 }
 
 function recordRecovery(input, state) {
-  if (!state.dirty) {
+  // A failed turn may have cut off a save the reminder asked for, so StopFailure
+  // records any pending work. A normal SessionEnd records only unsaved work.
+  const pending = input.hook_event_name === "StopFailure" ? state.dirty : unsavedWork(state);
+  if (!pending) {
     return;
   }
   const rawReason = String(input.reason || input.error || "unspecified");
@@ -308,7 +330,7 @@ function recordRecovery(input, state) {
 }
 
 function onSessionStart(input, state) {
-  if (!state.recovery && !state.dirty) {
+  if (!state.recovery && !unsavedWork(state)) {
     return null;
   }
   // SessionStart also fires after a compaction inside the same session. That is
