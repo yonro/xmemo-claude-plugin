@@ -334,6 +334,11 @@ def validate_hooks(errors: list[str]) -> None:
         ("network client", "node:https"),
         ("network client", "node:net"),
         ("child process execution", "node:child_process"),
+        # ES2020+ syntax fails to parse on an older `node` before fail-open can run.
+        ("syntax newer than ES2019", "?."),
+        ("syntax newer than ES2019", "??"),
+        ("syntax newer than ES2019", "||="),
+        ("syntax newer than ES2019", "&&="),
     )
     for label, marker in forbidden:
         if marker in source:

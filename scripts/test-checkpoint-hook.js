@@ -305,6 +305,18 @@ try {
     assert.ok(hook({ hook_event_name: "SessionStart", source: "resume" }));
   });
 
+  // The interruption message is delivered once, even when no save can follow.
+  isolated("once", (hook) => {
+    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] });
+    hook({ hook_event_name: "SessionEnd", reason: "other" });
+    assert.ok(hook({ hook_event_name: "SessionStart", source: "startup" }));
+    hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
+    assert.equal(hook({ hook_event_name: "SessionStart", source: "startup" }), null);
+    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Edit" }] });
+    hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
+    assert.match(hook({ hook_event_name: "SessionStart", source: "startup" }).hookSpecificOutput.additionalContext, /workspace_changed/);
+  });
+
   // Read-only work never asks for a checkpoint or reports an interruption.
   isolated("read-only", (hook) => {
     for (let i = 0; i < 3; i += 1) {

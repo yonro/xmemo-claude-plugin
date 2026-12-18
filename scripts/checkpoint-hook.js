@@ -1,5 +1,8 @@
 "use strict";
 
+// Plain ES2019 syntax, so an older `node` on PATH still parses the script and the
+// fail-open guard below can run.
+
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -139,9 +142,9 @@ function markActivity(state, { count = 1, writes = 0, reason, force = false }) {
   state.dirty = true;
   state.activityCount += count;
   state.writeCount += writes;
-  state.firstDirtyAt ||= now;
+  state.firstDirtyAt = state.firstDirtyAt || now;
   state.lastActivityAt = now;
-  state.forceCheckpoint ||= force;
+  state.forceCheckpoint = state.forceCheckpoint || force;
   if (reason) {
     addReason(state, reason);
   }
@@ -172,7 +175,7 @@ function checkpointSaved(call) {
     const parts = [];
     let length = 0;
     for (const block of response) {
-      if (block?.type !== "text" || typeof block.text !== "string") return false;
+      if (!block || block.type !== "text" || typeof block.text !== "string") return false;
       length += block.text.length + 1;
       if (length > 4096) return false;
       parts.push(block.text);
@@ -348,6 +351,15 @@ function onSessionStart(input, state) {
         ? state.recovery.reasons
         : state.reasons).join(", ")
     : "unfinished project activity";
+  // Deliver the message once. Without this, a project whose checkpoint can never
+  // be saved (the plugin's connection unavailable) would repeat it every session.
+  // Later work and a later failed turn still produce a new one.
+  state.recovery = null;
+  state.forceCheckpoint = false;
+  state.activityCount = 0;
+  state.writeCount = 0;
+  state.reasons = [];
+  state.firstDirtyAt = state.dirty ? Date.now() : null;
   return {
     hookSpecificOutput: {
       hookEventName: "SessionStart",
