@@ -52,6 +52,12 @@ PACKAGE_MANAGER_FILES = {
 }
 # DC-10: plugin.json fields that declare hooks or other components we never ship.
 HOOK_MANIFEST_KEYS = {"hooks"}
+# DC-12: the Directory refuses an update whose images or fonts differ from the
+# live version and cannot check new ones, so the package ships none.
+IMAGE_AND_FONT_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".bmp", ".tif", ".tiff",
+    ".avif", ".heic", ".woff", ".woff2", ".ttf", ".otf", ".eot",
+}
 WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {
     f"LPT{i}" for i in range(1, 10)
 }
@@ -305,6 +311,10 @@ def compat_findings(tree: str, compat: dict) -> list[tuple[str, str]]:
         if suffix not in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"} and detect_binary(data) != "":
             findings.append(("DC-11", f"{path} is not UTF-8 text without NUL bytes"))
 
+    for path, data in blobs.items():
+        if PurePosixPath(path).suffix.lower() in IMAGE_AND_FONT_EXTENSIONS or detect_binary(data):
+            findings.append(("DC-12", f"{path} is an image or font; the package ships none"))
+
     readme = blobs.get("README.md")
     minimum = rules["DC-09"]["params"]["min_readme_words"]
     if readme is None or readme_words(readme.decode("utf-8")) < minimum:
@@ -316,16 +326,33 @@ def compat_findings(tree: str, compat: dict) -> list[tuple[str, str]]:
     return findings
 
 
+def skipped_rules(compat: dict) -> set[str]:
+    """Rules that apply only to unverified organizations, when the publisher is Verified."""
+    if compat.get("publisher", {}).get("verified") is not True:
+        return set()
+    return {rule_id for rule_id, rule in compat["rules"].items() if rule.get("unverified_only")}
+
+
+def blocking_rules(findings: list[tuple[str, str]], compat: dict) -> set[str]:
+    skipped = skipped_rules(compat)
+    return {
+        rule_id for rule_id, _ in findings
+        if rule_id not in skipped and compat["rules"][rule_id]["severity"] == "block"
+    }
+
+
 def run_compat(tree: str, compat: dict) -> None:
     findings = compat_findings(tree, compat)
-    blocking = []
+    skipped = skipped_rules(compat)
+    blocking = blocking_rules(findings, compat)
     for rule_id, message in findings:
-        severity = compat["rules"][rule_id]["severity"]
+        severity = "skip" if rule_id in skipped else compat["rules"][rule_id]["severity"]
         print(f"[{severity.upper()}] {rule_id} {message}")
-        if severity == "block":
-            blocking.append(rule_id)
     for rule_id, rule in compat["rules"].items():
-        status = "FAIL" if rule_id in blocking else "PASS"
+        if rule_id in skipped:
+            status = "SKIP (Verified organization)"
+        else:
+            status = "FAIL" if rule_id in blocking else "PASS"
         print(f"{rule_id} {status} - {rule['title']}")
     if blocking:
         raise GateError(f"Directory compatibility gate failed: {sorted(set(blocking))}")
@@ -647,6 +674,7 @@ def cmd_selftest(args) -> None:
         ".mcp.json": ("100644", blob(b'{"mcpServers": {"x": {"type": "http", "url": "http://insecure"}}}')),
         "hooks/hooks.json": ("100644", blob(b'{"hooks": {"Stop": [{"args": ["${CLAUDE_PLUGIN_ROOT}/scripts/missing.js"]}]}}')),
         "README.md": ("100644", blob(b"too short\n")),
+        "assets/icon.png": ("100644", blob(b"\x89PNG\r\n\x1a\n" + b"\0" * 16)),
     }
     spec = "".join(
         f"{mode} blob {oid}\t{path}\n" for path, (mode, oid) in bad_tree.items() if "/" not in path
@@ -664,8 +692,8 @@ def cmd_selftest(args) -> None:
     expected = set(load_json(COMPAT_PATH)["rules"])
     assert fired == expected, f"rules that did not fire: {sorted(expected - fired)}"
 
-    # DC-10 and DC-11 each fire on their own for every refused shape, and stay
-    # silent on an allowed plugin.
+    # DC-10, DC-11, and DC-12 each fire on their own for every refused shape, and
+    # stay silent on an allowed plugin.
     def single_tree(files: dict[str, bytes]) -> str:
         lines, folders = [], {}
         for path, data in files.items():
@@ -682,8 +710,6 @@ def cmd_selftest(args) -> None:
         "README.md": b"word " * 50,
         "LICENSE": b"MIT\n",
         ".claude-plugin/plugin.json": b'{"name": "x", "license": "MIT"}',
-        "assets/icon.png": b"\x89PNG\r\n\x1a\n" + b"\0" * 16,
-        "assets/favicon.ico": b"\x00\x00\x01\x00" + b"\0" * 16,
         "skills/a/SKILL.md": b"---\nname: a\n---\n",
         "examples/x.yaml": b"a: 1\n",
     }
@@ -702,12 +728,37 @@ def cmd_selftest(args) -> None:
             {".claude-plugin/marketplace.json": b"{}"},
             {"data.json": b"{\0}"},
         ],
+        "DC-12": [
+            {"assets/icon.png": b"\x89PNG\r\n\x1a\n" + b"\0" * 16},
+            {"assets/favicon.ico": b"\x00\x00\x01\x00" + b"\0" * 16},
+            {"docs/diagram.svg": b"<svg/>"},
+            {"fonts/a.woff2": b"wOF2" + b"\0" * 16},
+            {"logo.txt": b"\xff\xd8\xff" + b"\0" * 16},
+        ],
     }
     for rule_id, cases in refused.items():
         for extra in cases:
             tree = single_tree({**base, **extra})
             fired = {r for r, _ in compat_findings(tree, load_json(COMPAT_PATH))}
             assert rule_id in fired, f"{rule_id} did not fire for {sorted(extra)}"
+
+    # A Verified publisher skips DC-10 and DC-11 only: a command hook and its
+    # Node.js script pass, while an image still blocks.
+    compat = load_json(COMPAT_PATH)
+    verified = {**compat, "publisher": {"verified": True}}
+    unverified = {**compat, "publisher": {"verified": False}}
+    hooked = single_tree({
+        **base,
+        "hooks/hooks.json": b'{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "node", '
+                            b'"args": ["${CLAUDE_PLUGIN_ROOT}/scripts/h.js"]}]}]}}',
+        "scripts/h.js": b"process.exit(0)\n",
+    })
+    assert blocking_rules(compat_findings(hooked, verified), verified) == set()
+    assert blocking_rules(compat_findings(hooked, unverified), unverified) == {"DC-10", "DC-11"}
+    no_publisher = {k: v for k, v in compat.items() if k != "publisher"}
+    assert blocking_rules(compat_findings(hooked, no_publisher), no_publisher) == {"DC-10", "DC-11"}
+    imaged = single_tree({**base, "assets/icon.png": b"\x89PNG\r\n\x1a\n" + b"\0" * 16})
+    assert blocking_rules(compat_findings(imaged, verified), verified) == {"DC-12"}
 
     # Environment protection must fail closed on every unsafe configuration.
     safe_env = {

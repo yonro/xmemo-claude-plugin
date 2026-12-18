@@ -11,11 +11,22 @@ The XMemo Claude plugin connects Claude Code to the hosted XMemo MCP service. Th
 
 ## Checkpoints
 
-The plugin has no hooks, scripts, or local storage. Working checkpoints are
-saved only when a Skill calls for one after a project milestone, or when the
-user runs `/xmemo:checkpoint`. Claude applies the active Skill's verification
-and memory policy before any `update_state` call is made through the authorized
-XMemo MCP connection.
+Working checkpoints are saved when a Skill calls for one after a project
+milestone, when the user runs `/xmemo:checkpoint`, or when the lifecycle Hook
+reminds Claude at a material boundary.
+
+The plugin includes a Claude Code lifecycle Hook that helps prevent meaningful
+work from being lost between sessions. It stores only minimal local metadata in
+Claude's persistent plugin data directory: a project-path hash, activity counts,
+checkpoint reasons, timestamps, and an interruption marker. It inspects only
+bounded checkpoint acknowledgement text and never persists tool responses.
+It does not inspect or persist the Claude transcript, prompts, assistant messages,
+memory content, sign-in details, or source-file contents.
+
+The Hook never sends local metadata to XMemo. At a material checkpoint, it gives
+Claude one continuation reminder. Claude then applies the active Skill's
+verification and memory policy before any `update_state` call is made through
+the authorized XMemo MCP connection.
 
 The service may process project context, decisions, preferences, working state, TODOs, handoff notes, and Ledger entries that the user chooses to send. This data supports recall, search, continuity, review, export, and user-directed lifecycle operations.
 

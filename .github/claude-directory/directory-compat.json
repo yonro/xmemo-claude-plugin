@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "description": "Anthropic Claude Directory compatibility gates. They inspect the built artifact only and never add or remove files. Update this file when Anthropic's checklist changes.",
+  "description": "Anthropic Claude Directory compatibility gates. They inspect the built artifact only and never add or remove files. Update this file when Anthropic's checklist changes. Rules marked unverified_only apply only to organizations that are not Verified; publisher.verified skips them.",
   "source": "https://claude.com/docs/plugins/pre-submission-checklist",
   "doc_checked": "2026-10-07",
+  "publisher": {
+    "verified": true,
+    "since": "2026-12-16",
+    "note": "XMemo is a Verified organization in the Anthropic Directory, so hooks and scripts may ship."
+  },
   "rules": {
     "DC-01": {
       "severity": "block",
@@ -50,11 +55,17 @@
     },
     "DC-10": {
       "severity": "block",
-      "title": "No hooks of any type: no hooks/ folder, hooks.json, monitors.json, or plugin.json hooks field (Directory policy: Verified organizations only)"
+      "title": "No hooks of any type: no hooks/ folder, hooks.json, monitors.json, or plugin.json hooks field (Directory policy: Verified organizations only)",
+      "unverified_only": true
     },
     "DC-11": {
       "severity": "block",
-      "title": "Allowed file types only: Markdown, text, JSON, YAML, PNG, JPEG, GIF, WebP, ICO; no #! files, package manager configs, or extra .claude-plugin files (Directory policy: Verified organizations only)"
+      "title": "Allowed file types only: Markdown, text, JSON, YAML, PNG, JPEG, GIF, WebP, ICO; no #! files, package manager configs, or extra .claude-plugin files (Directory policy: Verified organizations only)",
+      "unverified_only": true
+    },
+    "DC-12": {
+      "severity": "block",
+      "title": "No images or fonts: an update whose images differ from the live version is refused, so the package ships none"
     }
   }
 }
