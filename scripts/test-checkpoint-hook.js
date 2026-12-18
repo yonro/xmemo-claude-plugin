@@ -81,6 +81,8 @@ try {
   });
   assert.equal(stop.hookSpecificOutput.hookEventName, "Stop");
   assert.match(stop.hookSpecificOutput.additionalContext, /XMemo checkpoint due/);
+  assert.match(stop.hookSpecificOutput.additionalContext, /hides the plugin's own connection behind that Connector/);
+  assert.match(stop.hookSpecificOutput.additionalContext, /does not clear this reminder/);
 
   assert.equal(
     run({

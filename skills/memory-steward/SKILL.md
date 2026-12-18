@@ -178,7 +178,7 @@ Checkpoint proactively; do not wait to be reminded. When a turn completes a mate
 
 - `XMemo checkpoint: saved` only after `update_state` on the plugin's own connection returned a successful receipt in this turn;
 - `XMemo checkpoint: not needed` when nothing durable changed, or the current checkpoint already covers the work;
-- `XMemo checkpoint: unavailable` when the plugin connection is not authorized; suggest `/mcp`.
+- `XMemo checkpoint: unavailable` when the plugin connection is not authorized or not in the session; suggest `/mcp`, or say that the claude.ai XMemo connector is hiding it in Claude Code.
 
 Never write `saved` for a failed, skipped, or assumed save. Omit the line on turns that only answer, explain, explore, or plan. Apply it yourself on every milestone turn; the lifecycle Hook, where it runs, only reminds you at a boundary. The user can run `/xmemo:checkpoint` at any time.
 

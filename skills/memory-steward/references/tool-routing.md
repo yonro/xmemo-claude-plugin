@@ -9,7 +9,7 @@ The Skills use only the XMemo connection that this plugin configures and authori
 Before reporting that XMemo is disconnected, check whether the required tool is available on this plugin-authorized connection. If none is, or a needed tool is missing:
 
 1. Say plainly that nothing was read from or written to XMemo.
-2. Point the user to the host's connection control: run `/mcp` and sign in to XMemo in Claude Code, or open the XMemo plugin's Connectors tab and select Connect in the Claude app or Cowork.
+2. Point the user to the host's connection control: run `/mcp` and sign in to XMemo in Claude Code, or open the XMemo plugin's Connectors tab and select Connect in the Claude app or Cowork. In Claude Code, when the claude.ai XMemo connector is also connected, Claude Code hides this plugin's own connection in that session; say so instead, and still do not use the connector.
 3. Continue from the live workspace or material the user supplied when that is still useful, and label the result as not grounded in saved memory.
 
 Never ask for sign-in details in the conversation, and never claim a recall or save that did not run.

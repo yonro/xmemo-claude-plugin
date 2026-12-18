@@ -301,8 +301,11 @@ function onStop(input, state) {
         "milestone or handoff. Do not save raw transcripts, sign-in details, speculative claims, " +
         "or verbose reasoning. If no durable change exists or XMemo is unavailable, say " +
         "so briefly and do not fabricate a successful save. If the plugin-owned " +
-        "connection is not authorized, ask the user to authorize it through /mcp in " +
-        "Claude Code or the plugin's Connectors tab in Cowork. " +
+        "XMemo tools are missing while the claude.ai XMemo Connector is connected, " +
+        "tell the user that Claude Code hides the plugin's own connection behind that " +
+        "Connector in this session. Otherwise, if the plugin-owned connection is not " +
+        "authorized, ask the user to authorize it through /mcp in Claude Code or the " +
+        "plugin's Connectors tab in Cowork. " +
         "Saving through the claude.ai Connector does not clear this reminder."
     }
   };
