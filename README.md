@@ -242,7 +242,10 @@ these boundaries is reached:
 - context is about to be compacted;
 - verified implementation work has reached a material stage;
 - sustained work crosses the activity or time threshold;
-- the previous session ended or failed with unsaved work.
+- the previous session ended with sustained unsaved work, or a turn failed.
+
+The interrupted-session message is shown once, at the next session start. A
+small edit or read-only work never produces it.
 
 Claude then decides from the current verified context whether `update_state` is
 warranted. Only a recognized successful `update_state` receipt from the plugin-

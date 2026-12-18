@@ -293,7 +293,7 @@ try {
   isolated("after-reminder", (hook) => {
     hook(sixWrites);
     assert.ok(hook(stopEvent));
-    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] });
+    hook(sixWrites);
     hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
     assert.match(hook({ hook_event_name: "SessionStart", source: "startup" }).hookSpecificOutput.additionalContext, /workspace_changed/);
   });
@@ -307,14 +307,23 @@ try {
 
   // The interruption message is delivered once, even when no save can follow.
   isolated("once", (hook) => {
-    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Write" }] });
+    hook(sixWrites);
     hook({ hook_event_name: "SessionEnd", reason: "other" });
     assert.ok(hook({ hook_event_name: "SessionStart", source: "startup" }));
     hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
     assert.equal(hook({ hook_event_name: "SessionStart", source: "startup" }), null);
-    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Edit" }] });
+    hook(sixWrites);
     hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
     assert.match(hook({ hook_event_name: "SessionStart", source: "startup" }).hookSpecificOutput.additionalContext, /workspace_changed/);
+  });
+
+  // A small edit is below the reminder threshold, so ending the session after it
+  // is not reported as an interruption either.
+  isolated("small-edit", (hook) => {
+    hook({ hook_event_name: "PostToolBatch", tool_calls: [{ tool_name: "Edit" }, { tool_name: "Bash" }] });
+    assert.equal(hook(stopEvent), null);
+    hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
+    assert.equal(hook({ hook_event_name: "SessionStart", source: "startup" }), null);
   });
 
   // Read-only work never asks for a checkpoint or reports an interruption.

@@ -231,16 +231,12 @@ function handleToolBatch(input, state) {
   }
 }
 
-// Work worth recovering in a later session: a workspace change, a completed
-// task, or a compaction that the Stop reminder has not yet covered. Read-only
-// activity alone never produces an "interrupted session" message.
+// Work worth recovering in a later session is the same work the Stop reminder
+// asks about: sustained workspace changes, a completed task, or a compaction.
+// A small edit or read-only activity never produces an "interrupted session"
+// message, and work a reminder already covered does not count again.
 function unsavedWork(state) {
-  return state.dirty && (
-    state.writeCount > 0 ||
-    state.forceCheckpoint ||
-    state.reasons.includes("task_completed") ||
-    state.reasons.includes("context_compaction")
-  );
+  return checkpointDue(state);
 }
 
 function checkpointDue(state) {
