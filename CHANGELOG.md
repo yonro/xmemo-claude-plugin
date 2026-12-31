@@ -2,7 +2,7 @@
 
 All notable changes to the XMemo Claude plugin are documented here.
 
-## 1.1.0 - Unreleased
+## 1.1.0 - 2027-01-01
 
 **After updating, sign out of XMemo first, then sign in with the same account.** In Claude Code, use `/mcp`, `plugin:xmemo:xmemo`, **Clear authentication**, then sign in; elsewhere, use the plugin's Connectors tab. Signing in again without signing out keeps the earlier sign-in. That one keeps working, but with its older set of tools, and it cannot accept handoffs sent to Claude.
 
@@ -18,7 +18,7 @@ All notable changes to the XMemo Claude plugin are documented here.
 - When a Claude Code session has only the claude.ai XMemo connector, as some cloud and VS Code sessions do, the Skills stop before the first call and say how to sign in to the plugin's own connection. Before, the rule was there but Claude could still use the connector and mention it only afterwards. Every Skill now starts with this check, and it names the plugin's tools so that Claude can tell the two connections apart. In a cloud session, where the plugin's sign-in may not be possible, Claude asks whether to use the connector and does so only after a clear yes, for that conversation.
 - Save small preferences more reliably, such as "note that I prefer tables". Claude often followed them in the current chat without saving them.
 - The checkpoint reminder also accepts the receipt of a checkpoint saved in a shared project, and its messages are shorter.
-- Check every tool, example call, permission, and hint against a public record of XMemo's tools in CI. A release fails while a tool the plugin relies on is not offered. The record matches XMemo 0.4.522.
+- Check every tool, example call, permission, and hint against a public record of XMemo's tools in CI. A release fails while a tool the plugin relies on is not offered. The record matches XMemo 0.4.522 and 0.4.523.
 - The GitHub release archive no longer contains `docs/`.
 
 ## 1.0.14 - 2026-12-16
