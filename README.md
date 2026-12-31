@@ -33,9 +33,10 @@ Setup checks the connection, can add a short instruction so that Claude uses XMe
 future chats, and shows you a first result. It changes nothing without your yes.
 
 **Updating from 1.0?** Sign out of XMemo first, then sign in with the same account. In
-Claude Code, run `/mcp`, select XMemo, choose **Clear authentication**, then sign in; in the
-Claude app and Cowork, use the plugin's **Connectors** tab. Signing in again without signing
-out keeps the earlier sign-in and its older set of tools. Everything you saved stays.
+Claude Code, run `/mcp`, select `plugin:xmemo:xmemo`, choose **Clear authentication**, then
+sign in; in the Claude app and Cowork, use the plugin's **Connectors** tab. Signing in again
+without signing out keeps the earlier sign-in, which has older tools and cannot accept
+handoffs sent to Claude. Everything you saved stays.
 
 ## What you can do
 

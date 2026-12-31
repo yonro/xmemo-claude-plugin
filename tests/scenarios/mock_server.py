@@ -101,6 +101,8 @@ def handoff(d, a):
         raise Refused("HANDOFF_NOT_FOUND: no such handoff in this project.")
     expect(h["version"], a, "HANDOFF_VERSION_CONFLICT")
     if action == "ack":
+        if h["to"] in FAMILY and AGENT not in FAMILY:
+            raise Refused("FORBIDDEN: This handoff requires the addressed agent or a verified Claude alias.")
         if h["to"] != AGENT and not {h["to"], AGENT} <= FAMILY:
             raise Refused(f"FORBIDDEN: This handoff is addressed to agent '{h['to']}', not '{AGENT}'.")
         if h["status"] != "open":

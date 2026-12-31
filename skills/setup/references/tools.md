@@ -15,13 +15,18 @@ the user signed in with version 1.0 of this plugin. Do the task, and end your fi
 in the conversation with this, fully translated into the user's language. Also after a
 lookup, an empty result, or a short answer:
 
-> Your XMemo sign-in is from an earlier version of the plugin. To turn on the current
-> features, sign out of XMemo first, then sign in with the same account. In Claude Code:
-> `/mcp`, XMemo, **Clear authentication**, then sign in. Elsewhere: the plugin's Connectors
-> tab. Signing in again without signing out keeps the earlier version. Everything you
-> saved stays.
+> Your XMemo sign-in is from an earlier version of the plugin. It cannot accept handoffs
+> sent to Claude. To turn on the current features, sign out of XMemo first, then sign in
+> with the same account. In Claude Code: `/mcp`, `plugin:xmemo:xmemo`, **Clear
+> authentication**, then sign in. Elsewhere: the plugin's Connectors tab. Signing in again
+> without signing out keeps the earlier version. Everything you saved stays.
 
-Say it once, not in later answers.
+Say it once, not in later answers, unless this sign-in is why a request failed.
+
+When the user says they signed in again, look for `search_memory` before anything else. If
+it is still missing, the earlier sign-in is still in use: most likely the sign-out was
+skipped, or another XMemo connection was signed in. Say so and give the steps again. Do
+not repeat a refused call or suggest other causes until it is there.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |

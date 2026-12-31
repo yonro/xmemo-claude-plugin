@@ -394,9 +394,10 @@ function updateNotice(input, location) {
     "The XMemo plugin was updated from version 1.0. If its tools (mcp__plugin_xmemo_xmemo__) " +
     "include recall but not search_memory, the user still has the earlier sign-in. In that " +
     "case, do what the user asks, and end your first answer, however short, with this, fully " +
-    "translated into the user's language: \"The XMemo plugin was updated. To turn on the current " +
+    "translated into the user's language: \"The XMemo plugin was updated. Your earlier sign-in " +
+    "cannot accept handoffs sent to Claude. To turn on the current " +
     "features, sign out of XMemo first, then sign in with the same account. In Claude Code: " +
-    "/mcp, XMemo, Clear authentication, then sign in. In Cowork: the plugin's Connectors tab. " +
+    "/mcp, plugin:xmemo:xmemo, Clear authentication, then sign in. In Cowork: the plugin's Connectors tab. " +
     "Signing in again without signing out keeps the earlier version. Everything you saved " +
     "stays.\" Say it once. Otherwise say nothing about it."
   );
