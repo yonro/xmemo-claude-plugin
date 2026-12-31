@@ -67,8 +67,14 @@ SEED = {
 KNOWLEDGE = {"id": "kb-item-1", "title": "Returns policy", "snippet": "Items can be returned within 30 days with a receipt. Sale items: 14 days.",
              "source": "file", "updated_at": "2026-09-01"}
 
-INSTRUCTIONS = ("XMemo is the user's own long-term memory store. Use recall when the user asks about something they saved, "
-                "and save with remember when the user asks you to remember something.")
+# The text the service sends to every client, so that Claude sees here what users' sessions show it.
+INSTRUCTIONS = """XMemo is the user's own long-term memory store, private to their account and shared across their AI conversations.
+
+Retrieval: when the user asks about something they saved, or refers to their own stored preferences, decisions, projects, or notes, use recall for a quick lookup, search_memory for strict targeted matching (with optional path_filter or memory_type), or recall_context for a multi-item context pack.
+
+Saving: save with remember when the user asks you to remember something, or states durable information they want carried forward. Do not save secrets, credentials, payment identifiers, government IDs, health, biometric, precise-location, or other sensitive personal data.
+
+Responses: talk to the user in plain language, and never include credentials or token values in a reply. Tell the user what XMemo did on their behalf, including which memories were read or written, so they can correct it."""
 
 
 class Refused(Exception):

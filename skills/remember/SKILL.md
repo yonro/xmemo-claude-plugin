@@ -1,6 +1,6 @@
 ---
 name: remember
-description: Save or change what XMemo remembers across chats. Use every time the user says "remember", "note that", or "from now on", even for a small preference. Answering "noted" saves nothing. Also when they state a lasting preference or rule, settle a decision, want the key points of a chat kept, or ask to correct, delete, or restore a memory. Not for task progress (checkpoint) or a repeatable process (my-workflows).
+description: Save or change what XMemo remembers across chats. Use every time the user says "remember", "note that", "from now on", or "I prefer", even for a small wish about your answers. Do this first: following it or answering "noted" saves nothing. Also when they settle a decision, want key points kept, or ask to correct, delete, or restore a memory. Not for task progress (checkpoint) or repeatable processes (my-workflows).
 ---
 
 # Capture key ideas
