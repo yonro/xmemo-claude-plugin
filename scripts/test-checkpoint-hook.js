@@ -71,6 +71,25 @@ function batch(toolNames) {
 try {
   assert.equal(run({ hook_event_name: "SessionStart", source: "startup" }), null);
 
+  // An update from 1.0 is announced once. A new installation, checked above and
+  // below without a first SessionStart, and a compaction say nothing. An interrupted
+  // session keeps its own message.
+  for (const interrupted of [false, true]) {
+    const data = path.join(temporary, `updated-${interrupted}`);
+    const env = { CLAUDE_PLUGIN_DATA: data };
+    fs.mkdirSync(path.join(data, "checkpoint-hooks"), { recursive: true });
+    fs.writeFileSync(path.join(data, "checkpoint-hooks", "earlier.json"), "{}");
+    if (interrupted) {
+      run({ hook_event_name: "PostToolBatch", tool_calls: Array(6).fill({ tool_name: "Write" }) }, env);
+    }
+    assert.doesNotMatch(JSON.stringify(run({ hook_event_name: "SessionStart", source: "compact" }, env)), /was updated/);
+    const notice = run({ hook_event_name: "SessionStart", source: "startup" }, env).hookSpecificOutput.additionalContext;
+    assert.match(notice, /sign out of XMemo first, then sign in with the same account/);
+    assert.match(notice, /without signing out keeps the earlier version/);
+    assert.equal(/interrupted or unsaved/.test(notice), interrupted);
+    assert.equal(run({ hook_event_name: "SessionStart", source: "startup" }, env), null);
+  }
+
   batch(["Edit", "Bash", "Write", "Bash", "Bash", "Bash"]);
   const stop = run({
     hook_event_name: "Stop",
@@ -169,6 +188,31 @@ try {
     acknowledge({ tool_response: response });
     assert.equal(pending(), true);
   }
+  // A checkpoint in a shared project has its own receipt; other project slots
+  // and incomplete receipts do not count as a checkpoint.
+  const projectReceipt = (slot = "checkpoint:claude-code:guide", version = "Version: 4 | Revision: 9") =>
+    "✅ Project state updated.\nProject: Atlas\n" +
+    `Slot: ${slot} (workstream: guide)\n${version}\nAuthority: agent\nCursor: dummy`;
+  for (const [response, cleared] of [
+    [projectReceipt(), true],
+    [JSON.stringify({ result: projectReceipt() }), true],
+    [projectReceipt("project:blockers"), false],
+    [projectReceipt("checkpoint:x", "Version: 0"), false],
+    [projectReceipt("checkpoint:x", ""), false],
+    [projectReceipt() + "\nSlot: checkpoint:other", false],
+    ["✅ Project handoff completed.\nHandoff ID: dummy (v1)", false],
+    ["Error: STATE_VERSION_CONFLICT", false]
+  ]) {
+    batch(["Write"]);
+    assert.equal(pending(), true);
+    acknowledge({ tool_input: { project: "Atlas" }, tool_response: response });
+    assert.equal(pending(), !cleared, response);
+    acknowledge();
+  }
+  // Nor does a handoff receipt from another XMemo tool.
+  batch(["Write"]);
+  acknowledge({ tool_name: "mcp__plugin_xmemo_xmemo__project_handoff", tool_response: receipt() });
+  assert.equal(pending(), true);
   // A simultaneous workspace change remains pending even alongside a successful save.
   run({ hook_event_name: "PostToolBatch", tool_calls: [
     { tool_name: "mcp__plugin_xmemo_xmemo__update_state",

@@ -194,6 +194,14 @@ function checkpointSaved(call) {
   }
   if (text.length > 4096) return false;
   const lines = text.trim().split(/\r?\n/).map(line => line.trim());
+  // A checkpoint in a shared project returns its own receipt. Other project slots,
+  // such as blockers, are not a checkpoint and leave the reminder in place.
+  if (/^✅\s+Project state updated[.!]?$/.test(lines[0] || "")) {
+    const slots = lines.filter(line => /^Slot\s*:/i.test(line));
+    const versions = lines.filter(line => /^Version\s*:/i.test(line));
+    return slots.length === 1 && /^Slot:\s*checkpoint:\S/.test(slots[0]) &&
+      versions.length === 1 && /^Version:\s*[1-9]\d*\b/.test(versions[0]);
+  }
   const statuses = lines.filter(line => /^Status\s*:/i.test(line));
   return /^✅\s+Working state updated[.!]?$/.test(lines[0] || "") &&
     statuses.length === 1 && /^Status:\s*(created|updated)$/.test(statuses[0]);
@@ -291,20 +299,17 @@ function onStop(input, state) {
     hookSpecificOutput: {
       hookEventName: "Stop",
       additionalContext:
-        `XMemo checkpoint due (${reasons}). Before ending, determine whether the ` +
-        "verified project state materially changed. If it did, use the plugin-owned " +
-        "XMemo update_state using the project's existing state slot (default active_task) " +
-        "to replace the scoped working checkpoint with the objective, verified status " +
-        "and evidence, completed work, settled decisions, blocker, relevant artifacts, " +
-        "provenance, and one exact next action. Use record_event only for a significant " +
-        "milestone or handoff. Do not save raw transcripts, sign-in details, speculative claims, " +
-        "or verbose reasoning. If no durable change exists or XMemo is unavailable, say " +
-        "so briefly and do not fabricate a successful save. If the plugin-owned " +
-        "XMemo tools are missing while the claude.ai XMemo Connector is connected, " +
-        "tell the user that Claude Code hides the plugin's own connection behind that " +
-        "Connector in this session. Otherwise, if the plugin-owned connection is not " +
-        "authorized, ask the user to authorize it through /mcp in Claude Code or the " +
-        "plugin's Connectors tab in Cowork. " +
+        `XMemo checkpoint due (${reasons}). Before ending, decide whether verified ` +
+        "work changed what the next session needs to know. If it did, follow this " +
+        "plugin's checkpoint skill and save once with the plugin's own XMemo update_state: " +
+        "goal, verified status, what not to repeat, blocker, and one exact next action. " +
+        "Keep the slot or workstream already in use. Never save raw transcripts, sign-in " +
+        "details, or guesses, and never use a checkpoint as a handoff receipt. If nothing " +
+        "lasting changed or XMemo is unavailable, say so briefly; do not claim a save. " +
+        "If the plugin's XMemo tools are missing while the claude.ai XMemo Connector is " +
+        "connected, tell the user that Claude Code hides the plugin's own connection behind " +
+        "that Connector in this session. If the plugin's connection is not authorized, ask the " +
+        "user to sign in through /mcp in Claude Code or the plugin's Connectors tab in Cowork. " +
         "Saving through the claude.ai Connector does not clear this reminder."
     }
   };
@@ -360,13 +365,49 @@ function onSessionStart(input, state) {
     hookSpecificOutput: {
       hookEventName: "SessionStart",
       additionalContext:
-        `XMemo's local checkpoint guard detected an interrupted or unsaved prior session ` +
-        `for this project (${reasons}). After the XMemo MCP connection is available, ` +
-        "recover the latest verified checkpoint with the resume-work workflow, reconcile " +
-        "it against the live workspace, and preserve only verified new progress. The guard " +
+        "XMemo's local checkpoint guard found an interrupted or unsaved earlier session " +
+        `for this project (${reasons}). If the user continues that work, use this plugin's ` +
+        "resume-work skill and check the saved progress against the workspace. The guard " +
         "stored no transcript or message content."
     }
   };
+}
+
+// A sign-in from version 1.0 keeps working with an older tool set. Files that 1.0
+// left in the plugin's data folder show an update; say it once, then never again.
+// A new installation gets the marker on its first event, whichever that is.
+function updateNotice(input, location) {
+  const directory = path.dirname(location.file);
+  const marker = path.join(path.dirname(directory), "sign-in-notice-1.1");
+  if (fs.existsSync(marker)) {
+    return null;
+  }
+  const updated = fs.readdirSync(directory).some(name => name.endsWith(".json"));
+  if (updated && (input.hook_event_name !== "SessionStart" || input.source === "compact")) {
+    return null;
+  }
+  fs.writeFileSync(marker, "", { mode: 0o600 });
+  if (!updated) {
+    return null;
+  }
+  return (
+    "The XMemo plugin was updated from version 1.0. If its tools (mcp__plugin_xmemo_xmemo__) " +
+    "include recall but not search_memory, the user still has the earlier sign-in. In that " +
+    "case, do what the user asks, and end your first answer, however short, with this, fully " +
+    "translated into the user's language: \"The XMemo plugin was updated. To turn on the current " +
+    "features, sign out of XMemo first, then sign in with the same account. In Claude Code: " +
+    "/mcp, XMemo, Clear authentication, then sign in. In Cowork: the plugin's Connectors tab. " +
+    "Signing in again without signing out keeps the earlier version. Everything you saved " +
+    "stays.\" Say it once. Otherwise say nothing about it."
+  );
+}
+
+function withNotice(output, notice) {
+  if (!notice) {
+    return output;
+  }
+  const context = output ? `${output.hookSpecificOutput.additionalContext}\n\n${notice}` : notice;
+  return { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } };
 }
 
 function main() {
@@ -379,6 +420,7 @@ function main() {
     return;
   }
   const state = loadState(location);
+  const notice = updateNotice(input, location);
   let output = null;
 
   switch (input.hook_event_name) {
@@ -401,7 +443,7 @@ function main() {
       recordRecovery(input, state);
       break;
     case "SessionStart":
-      output = onSessionStart(input, state);
+      output = withNotice(onSessionStart(input, state), notice);
       break;
     default:
       return;

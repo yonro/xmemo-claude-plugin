@@ -4,6 +4,7 @@
       "type": "http",
       "url": "https://xmemo.dev/mcp",
       "oauth": {
+        "clientId": "claude-code",
         "scopes": "memory:read memory:write knowledge:read"
       }
     }
