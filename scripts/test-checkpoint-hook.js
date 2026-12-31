@@ -86,6 +86,8 @@ try {
     const notice = run({ hook_event_name: "SessionStart", source: "startup" }, env).hookSpecificOutput.additionalContext;
     assert.match(notice, /sign out of XMemo first, then sign in with the same account/);
     assert.match(notice, /without signing out keeps the earlier version/);
+    assert.match(notice, /cannot accept handoffs sent to Claude/);
+    assert.match(notice, /plugin:xmemo:xmemo, Clear authentication, then sign in/);
     assert.equal(/interrupted or unsaved/.test(notice), interrupted);
     assert.equal(run({ hook_event_name: "SessionStart", source: "startup" }, env), null);
   }

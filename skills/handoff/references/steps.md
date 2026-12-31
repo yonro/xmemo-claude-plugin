@@ -29,8 +29,11 @@ Only when the user asks and the handoff is addressed to Claude or to the user.
 {"tool":"project_handoff","arguments":{"action":"ack","project":"Atlas","handoff_id":"handoff-example","expected_version":1,"idempotency_key":"atlas-guide-links-accept-1"}}
 ```
 
-- "Addressed to agent": the service does not accept this connection as that
-  receiver. Report it; never change the agent name or send a new handoff instead.
+- "Addressed to agent" or "requires the addressed agent": the service does not accept
+  this connection as that receiver. Report it; never change the agent name or send a new
+  handoff instead. If the handoff is for Claude and `search_memory` is missing, the older
+  sign-in is the reason: say so, give the steps under "Older sign-in" in
+  [XMemo tools](../../setup/references/tools.md), and say that the handoff stays open.
 - Already accepted: check who accepted it. If it was not you, stop.
 
 ## Report done
