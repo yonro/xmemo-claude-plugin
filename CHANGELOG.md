@@ -12,7 +12,7 @@ All notable changes to the XMemo Claude plugin are documented here.
 - `handoff` uses XMemo's project handoffs with separate records for sent, accepted, completed, and checkpoint updated. Before, it saved an ordinary checkpoint and history entry, which the receiver could not accept or complete.
 - `resume-work` and `checkpoint` read and save the shared state of an XMemo project with its version, so another agent's newer checkpoint is not overwritten. Before, they read only item counts.
 - Add Knowledge Base search to `recall`. It never widens the search, guesses a name, or reports a missing permission as "no results".
-- Add `my-workflows` to save, find, list, archive, and restore the user's own processes, with the real number of free slots.
+- Add `my-workflows` to save, find, list, archive, and restore the user's own processes, with the real number of free slots. When XMemo lists a workflow but does not return its steps, Claude says so instead of calling it missing or suggesting a new sign-in.
 - `setup` can add a personal instruction so that Claude uses XMemo in every project, after showing the exact text and getting a yes. It never adds it twice and can remove it.
 - Identify Claude Code to XMemo by its registered public client name when signing in, so that XMemo offers the plugin its own tool set.
 - The checkpoint reminder also accepts the receipt of a checkpoint saved in a shared project, and its messages are shorter.

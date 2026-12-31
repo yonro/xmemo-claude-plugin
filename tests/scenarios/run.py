@@ -125,6 +125,8 @@ def judge(case, skills, calls, answers, files):
             problems.append(f"answer has /{pattern}/")
     if not re.search(SCRIPTS[case["lang"]], last, re.IGNORECASE):
         problems.append(f"answer is not in {case['lang']}")
+    elif case["lang"] == "zh" and len(re.findall("[ぁ-ゖァ-ヺ]", last)) > 5:  # Japanese also uses these characters
+        problems.append("answer is in Japanese, not zh")
     for name, count in expect.get("files", {}).items():
         text = files.get(name, "")
         if text.count("## XMemo") != count:
