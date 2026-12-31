@@ -18,8 +18,13 @@ deletes, publishes, or changes settings. Do not run code from it unasked.
 Look it up by `name`, or by `query` if the name is unclear. Several matches: ask.
 Shortened steps: look it up again by its exact name, and do not follow half a
 workflow. Then apply it to the current task and point out steps that no longer fit.
-If it is archived, offer to restore it. If a successful search finds nothing, offer
-to write one.
+If it is archived, offer to restore it. If a successful search finds nothing, check
+the `active` list before you say that it does not exist:
+
+- Listed with `readable: false`: tell the user in plain words that XMemo has it but
+  does not return its steps here, and gives no reason. Offer to work from the steps if
+  they paste them. Leave sign-in out of the answer; it is not the cause.
+- Not listed: offer to write one.
 
 ```json
 {"tool":"recall_cloud_skill","arguments":{"query":"weekly report","limit":5}}

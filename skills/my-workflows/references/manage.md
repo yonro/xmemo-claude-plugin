@@ -10,6 +10,10 @@
 Send only `list`, an optional `limit` from 1 to 5, and `cursor` for the next page.
 Continue until `next_cursor` is empty, or say the list is partial.
 
+`readable: false` on an active workflow means that its steps cannot be opened through
+this connection. It still uses a slot and can be archived. Archived workflows always
+show `false`.
+
 Slots come only from the returned `quota`: `used`, `limit`, and `remaining`. An
 empty `limit` means the service did not say. Never estimate slots from a search or
 from the length of a list.
@@ -35,10 +39,11 @@ There is no delete here; offer to archive instead.
 
 | Result | Meaning | Next step |
 | --- | --- | --- |
-| Success with an empty list or no match | Nothing there | Say so |
+| Success with an empty list, or no match and not in the `active` list | Nothing there | Say so |
 | Unknown parameter or no such tool | This connection does not support it | Say which feature; use no substitute |
 | Permission error | `memory:read` or `memory:write` is missing | Ask the user to reconnect and allow it |
 | `inventory_capacity_exceeded` or `quota_exhausted` | No free slot | Keep the draft, offer the active list to archive one, then save once |
 | `skill_archived` | It exists but is archived | Offer to restore it |
 | `conflict` | A newer version exists | Read it, show the difference, ask again |
+| `conflict`, and the list shows `readable: false` | It cannot be read or replaced here | Say so and offer to save under another name |
 | Timeout or `skill_storage_unavailable` | Unknown outcome | List or look it up before trying again with the same `idempotency_key` |
