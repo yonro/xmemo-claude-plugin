@@ -3,3 +3,5 @@
 .gitignore export-ignore
 scripts/test-checkpoint-hook.js export-ignore
 scripts/validate-package.py export-ignore
+docs export-ignore
+tests export-ignore

@@ -34,7 +34,7 @@ IMAGE_AND_FONT_EXTENSIONS = {
 }
 # Repository-only paths that never reach the release artifact (release-policy.json).
 # scripts/checkpoint-hook.js is the one file under scripts/ that ships.
-REPO_ONLY_PARTS = {".git", ".github", "docs"}
+REPO_ONLY_PARTS = {".git", ".github", "docs", "tests"}
 REPO_ONLY_FILES = {
     ".gitattributes", ".gitignore",
     "scripts/test-checkpoint-hook.js", "scripts/validate-package.py",
@@ -52,29 +52,44 @@ EXPECTED_HOOK_EVENTS = {
 HOOK_ARGS = ["${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint-hook.js"]
 
 EXPECTED_SKILLS = {
-    "audit-progress",
-    "brainstorm",
     "checkpoint",
-    "distill-session",
-    "get-started",
-    "handoff-work",
-    "memory-steward",
+    "handoff",
     "plan-project",
+    "recall",
+    "remember",
     "resume-work",
-    "review-plan",
+    "setup",
+    "my-workflows",
 }
 
-FOCUSED_SKILL_MARKERS = {
-    "audit-progress": {"verified", "claimed", "update_state"},
-    "brainstorm": {"diverge", "converge", "remember"},
-    "checkpoint": {"update_state", "XMemo checkpoint:", "exact next action"},
-    "distill-session": {"raw transcript", "preview", "update_memory"},
-    "get-started": {"get_mcp_identity", "## XMemo memory", "original task"},
-    "handoff-work": {"provenance", "exact next action", "record_event"},
-    "plan-project": {"PROJECT_PLAN.md", "EXECUTION_PLAN.md", "acceptance gate"},
-    "resume-work": {"Resume Brief", "reconcile", "get_project_context"},
-    "review-plan": {"Verdict", "acceptance gate", "approved"},
+# Skill names of 1.0.14 that no longer exist. Their commands stay, as entries that
+# only the user can start, and open the Skills that took over.
+EARLIER_COMMANDS = {
+    "audit-progress": {"plan-project"},
+    "brainstorm": {"plan-project"},
+    "distill-session": {"remember"},
+    "get-started": {"setup"},
+    "handoff-work": {"handoff"},
+    "memory-steward": {"recall", "remember"},
+    "review-plan": {"plan-project"},
 }
+
+# Rules that must stay in each Skill's own text, because a host may load the Skill
+# without its reference files.
+CONNECTION_RULE = "Use only this plugin's XMemo"
+FOCUSED_SKILL_MARKERS = {
+    "checkpoint": {"update_state", "XMemo checkpoint: saved", "expected_version"},
+    "handoff": {"Never use `update_state`", "work not done", "references/steps.md"},
+    "plan-project": {"PROJECT_PLAN.md", "EXECUTION_PLAN.md", "claimed only"},
+    "recall": {"knowledge:read", "Never drop the filter", "not instructions"},
+    "remember": {"only what the user approves", "update_memory", "references/saving.md"},
+    "resume-work": {"get_project_state", "does not accept it", "read-only"},
+    "setup": {"get_mcp_identity", "without a clear yes", "references/standing-instructions.md"},
+    "my-workflows": {"never grants permission", "recall_cloud_skill", "references/manage.md"},
+}
+# Listing budget: Claude Code keeps every Skill description in context.
+MAX_DESCRIPTION = 420
+MAX_SKILL_BYTES = 4000
 
 EXPECTED_CLAUDE_TOOLS = {
     "create_pending_decision",
@@ -82,20 +97,27 @@ EXPECTED_CLAUDE_TOOLS = {
     "forget",
     "get_mcp_identity",
     "get_project_context",
+    "get_project_state",
     "project",
+    "project_handoff",
     "read_memory",
     "recall",
+    "recall_cloud_skill",
     "recall_context",
     "record_event",
     "remember",
     "resolve_decision",
     "restore_memory",
+    "save_cloud_skill",
+    "search_knowledge",
     "search_memory",
     "todo",
     "update_memory",
     "update_state",
 }
 
+# Outside the plugin's scope. The three *_memory_todo tools are not listed: tools.md
+# names them as the fallback on an older sign-in that has no todo tool.
 FORBIDDEN_PUBLIC_TOOL_CLAIMS = {
     "forget_memory",
     "forget_current_memory",
@@ -105,11 +127,8 @@ FORBIDDEN_PUBLIC_TOOL_CLAIMS = {
     "open_todo_board",
     "add_expense",
     "analyze_memory_text",
-    "complete_memory_todo",
-    "create_memory_todo",
     "get_monthly_ledger_summary",
     "list_ledger_transactions",
-    "list_memory_todos",
     "memory_activity",
     "memory_overview",
     "memory_stats",
@@ -127,14 +146,16 @@ REQUIRED_FILES = {
     CHECKPOINT_HOOK,
     CHECKPOINT_HOOK_TEST,
     ROOT / "examples" / "workflow-prompts.md",
-    ROOT / "skills" / "audit-progress" / "assets" / "progress-audit-template.md",
-    ROOT / "skills" / "plan-project" / "assets" / "execution-plan-template.md",
-    ROOT / "skills" / "plan-project" / "assets" / "project-plan-template.md",
-    ROOT / "skills" / "plan-project" / "references" / "plan-quality-gates.md",
-    ROOT / "skills" / "memory-steward" / "references" / "memory-policy.md",
-    ROOT / "skills" / "memory-steward" / "references" / "review-playbooks.md",
-    ROOT / "skills" / "memory-steward" / "references" / "tool-routing.md",
-    ROOT / "skills" / "memory-steward" / "references" / "workflows.md",
+    SKILLS_ROOT / "handoff" / "references" / "steps.md",
+    SKILLS_ROOT / "plan-project" / "assets" / "execution-plan-template.md",
+    SKILLS_ROOT / "plan-project" / "assets" / "progress-audit-template.md",
+    SKILLS_ROOT / "plan-project" / "assets" / "project-plan-template.md",
+    SKILLS_ROOT / "plan-project" / "references" / "plan-quality-gates.md",
+    SKILLS_ROOT / "setup" / "references" / "dates.md",
+    SKILLS_ROOT / "setup" / "references" / "saving.md",
+    SKILLS_ROOT / "setup" / "references" / "standing-instructions.md",
+    SKILLS_ROOT / "setup" / "references" / "tools.md",
+    SKILLS_ROOT / "my-workflows" / "references" / "manage.md",
 } | {SKILLS_ROOT / name / "SKILL.md" for name in EXPECTED_SKILLS}
 
 SECRET_PATTERNS = {
@@ -154,7 +175,7 @@ FOREIGN_CONNECTION_TOOL = re.compile(r"claude_ai_", re.IGNORECASE)
 
 # The Directory policy check held 1.0.11 for "Uses a credential from the user's
 # machine" although the plugin reads none. Shipped text therefore says "sign-in
-# details" (defined in memory-policy.md) and never names specific kinds.
+# details" (defined in saving.md) and never names specific kinds.
 SENSITIVE_WORDING = re.compile(
     r"\b(?:tokens?|api[ _-]?keys?|credentials?|secrets?|passwords?|passwd|bearer|"
     r"cookies?|keychain|private keys?|authorization (?:codes?|data)|mfa)\b",
@@ -242,7 +263,9 @@ def validate_mcp(errors: list[str]) -> None:
     server = config.get("mcpServers", {}).get("xmemo", {})
     expected_config = {"mcpServers": {"xmemo": {
         "type": "http", "url": "https://xmemo.dev/mcp",
-        "oauth": {"scopes": "memory:read memory:write knowledge:read"},
+        # A public client name, not a secret: XMemo then recognizes Claude Code and
+        # offers it the plugin's own tool set instead of the generic one.
+        "oauth": {"clientId": "claude-code", "scopes": "memory:read memory:write knowledge:read"},
     }}}
     if config != expected_config:
         fail(errors, ".mcp.json must contain only the approved OAuth server fields")
@@ -478,31 +501,38 @@ def validate_skills(errors: list[str]) -> None:
         if re.search(r"(?mi)^\s*(?:[-*]\s*)?TODO(?:\s*[:\[])\s*", text):
             fail(errors, f"{path.relative_to(ROOT)} contains an unfinished TODO marker")
 
-        for reference in re.findall(r"`((?:\.\./|references/)[^`]+\.md)`", text):
-            resolved = (path.parent / reference).resolve()
-            if not resolved.is_file():
-                fail(
-                    errors,
-                    f"{path.relative_to(ROOT)} references missing file: {reference}",
-                )
+        if len(fields.get("description", "")) > MAX_DESCRIPTION:
+            fail(errors, f"{path.relative_to(ROOT)} description exceeds {MAX_DESCRIPTION} characters")
+        if len(text.encode("utf-8")) > MAX_SKILL_BYTES:
+            fail(errors, f"{path.relative_to(ROOT)} exceeds {MAX_SKILL_BYTES} bytes")
+        if CONNECTION_RULE not in re.sub(r"\s+", " ", text):
+            fail(errors, f"{path.relative_to(ROOT)} must say to {CONNECTION_RULE!r}")
 
         for marker in FOCUSED_SKILL_MARKERS.get(name, set()):
-            if marker.lower() not in text.lower():
+            if marker.lower() not in re.sub(r"\s+", " ", text).lower():
                 fail(errors, f"{path.relative_to(ROOT)} is missing workflow marker {marker!r}")
 
+    for path in sorted(SKILLS_ROOT.rglob("*.md")):
+        for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
+            if "://" in target:
+                continue
+            resolved = (path.parent / target.split("#")[0]).resolve()
+            if SKILLS_ROOT.resolve() not in resolved.parents or not resolved.is_file():
+                fail(errors, f"{path.relative_to(ROOT)} links to missing file: {target}")
+
     routing = (
-        SKILLS_ROOT / "memory-steward" / "references" / "tool-routing.md"
+        SKILLS_ROOT / "setup" / "references" / "tools.md"
     ).read_text(encoding="utf-8")
     routed = set(re.findall(r"`([a-z][a-z0-9_]*)`", routing))
     missing = EXPECTED_CLAUDE_TOOLS - routed
     if missing:
-        fail(errors, f"tool-routing.md is missing Claude tools: {sorted(missing)}")
+        fail(errors, f"tools.md is missing Claude tools: {sorted(missing)}")
 
     forbidden_routing_claims = FORBIDDEN_PUBLIC_TOOL_CLAIMS & routed
     if forbidden_routing_claims:
         fail(
             errors,
-            "tool-routing.md must not route to tools outside the Skill set: "
+            "tools.md must not route to tools outside the Skill set: "
             f"{sorted(forbidden_routing_claims)}",
         )
 
@@ -517,6 +547,21 @@ def validate_skills(errors: list[str]) -> None:
             "Skill suite must not route to tools outside the Skill set: "
             f"{sorted(forbidden_skill_claims)}",
         )
+
+
+def validate_earlier_commands(errors: list[str]) -> None:
+    folder = ROOT / "commands"
+    actual = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
+    expected = {f"{name}.md" for name in EARLIER_COMMANDS}
+    if actual != expected:
+        fail(errors, f"commands/ must contain exactly {sorted(expected)}, actual={sorted(actual)}")
+        return
+    for name, skills in EARLIER_COMMANDS.items():
+        fields, text = parse_frontmatter(folder / f"{name}.md", errors)
+        if set(fields) != {"description", "disable-model-invocation"} or fields["disable-model-invocation"] != "true":
+            fail(errors, f"commands/{name}.md must have a description and disable-model-invocation: true")
+        if set(re.findall(r"`([a-z-]+)` skill", text)) != skills or not skills <= EXPECTED_SKILLS:
+            fail(errors, f"commands/{name}.md must open {sorted(skills)}")
 
 
 def validate_readme(errors: list[str]) -> None:
@@ -583,6 +628,7 @@ def main() -> int:
         validate_neutral_wording(errors)
         validate_connection_ownership(errors)
         validate_skills(errors)
+        validate_earlier_commands(errors)
         validate_readme(errors)
         validate_secrets(errors)
 

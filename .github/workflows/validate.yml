@@ -33,6 +33,10 @@ jobs:
         run: python scripts/validate-package.py --profile repo
       - name: Test checkpoint hooks
         run: node scripts/test-checkpoint-hook.js
+      - name: Tool contract
+        run: python tests/contract/check.py
+      - name: Tool contract tests
+        run: python tests/contract/test_check.py
 
   directory-artifact:
     name: Directory artifact dry-run

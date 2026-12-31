@@ -76,6 +76,7 @@ The publish job also requires an approval for this run before it pushes.
 | G7 | The artifact differs from the current `claude-directory` tree |
 | G8 | `claude-directory` did not move during the build, and again before the push |
 | G9 | Builder self-test and golden baseline: `5d0d280` rebuilds tree `5ccc440` |
+| G10 | Tool contract at the source commit: `tests/contract/check.py --release` fails when a Skill uses a tool, parameter, or permission that XMemo does not offer the plugin |
 
 ## Tests in CI
 

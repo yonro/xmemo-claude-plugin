@@ -138,6 +138,13 @@ jobs:
           XMEMO_HOOK_PATH: ${{ runner.temp }}/stage/scripts/checkpoint-hook.js
         run: node scripts/test-checkpoint-hook.js
 
+      - name: "G10: Tool contract (no tool the service does not offer)"
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/source" "$SOURCE_SHA"
+          python "$RUNNER_TEMP/source/tests/contract/test_check.py"
+          python "$RUNNER_TEMP/source/tests/contract/check.py" --release
+
       - name: "G6: Version gate"
         env:
           TREE: ${{ steps.build.outputs.tree }}
@@ -192,7 +199,7 @@ jobs:
             echo "| Release tree | \`$TREE\` |"
             echo "| Dry run | \`$DRY_RUN\` |"
             echo ""
-            echo "All gates passed (G0-G9). Changes against claude-directory:"
+            echo "All gates passed (G0-G10). Changes against claude-directory:"
             echo ""
             echo '```'
             cat "$RUNNER_TEMP/changes.txt"

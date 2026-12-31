@@ -43,6 +43,8 @@ jobs:
           claude plugin validate . --strict
           python scripts/validate-package.py
           node scripts/test-checkpoint-hook.js
+          python tests/contract/test_check.py
+          python tests/contract/check.py --release
 
       - name: Build immutable release archive
         shell: bash

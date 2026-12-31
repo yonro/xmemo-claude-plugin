@@ -6,6 +6,7 @@
     ".mcp.json",
     "hooks/**",
     "skills/**",
+    "commands/**",
     "scripts/checkpoint-hook.js",
     "assets/**",
     "examples/**",
@@ -20,6 +21,7 @@
     ".gitignore",
     ".github/**",
     "docs/**",
+    "tests/**",
     "scripts/test-checkpoint-hook.js",
     "scripts/validate-package.py"
   ],
