@@ -2,9 +2,18 @@
 
 ## Connection
 
-Use only the XMemo connection this plugin configures. Hosts add a prefix to its
-tool names, such as `mcp__plugin_xmemo_xmemo__recall`. Never use a tool with the
-same name from another connection.
+Use only the XMemo connection this plugin configures. Decide which one that is from the
+tool names, before the first call and before loading any tool:
+
+- **Claude Code**, on a computer or in the cloud: names start with `mcp__plugin_xmemo_`,
+  such as `mcp__plugin_xmemo_xmemo__recall`. When you search for tools, search for these.
+  Any other XMemo tool, such as one from a claude.ai connector, is a different connection.
+- **Claude app chats and Cowork**: names can differ. Use the connection from the XMemo
+  plugin's Connectors tab.
+
+A different connection stays unused even when it works, reaches the same account, or is
+the only one, and even for reading. Using it and mentioning that afterwards is not
+allowed either. If both are there, use this plugin's.
 
 Look at the tools available before the first call, and send only parameters the
 tool's own schema lists.
@@ -30,8 +39,8 @@ not repeat a refused call or suggest other causes until it is there.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| No XMemo tools | Not connected | In Claude Code, run `/mcp` and sign in to XMemo. In the Claude app or Cowork, open the XMemo plugin's Connectors tab and select Connect. |
-| No plugin tools, but the claude.ai XMemo connector is on | Some Claude Code sessions, such as VS Code, load only the connector when both use the same address | Say so. Do not use the connector instead. Turning it off for Claude Code brings the plugin's connection back. |
+| No XMemo tools | Not connected | In Claude Code, run `/mcp`, select `plugin:xmemo:xmemo`, and sign in. In the Claude app or Cowork, open the XMemo plugin's Connectors tab and select Connect. |
+| Claude Code has XMemo tools, but none of this plugin's | The plugin is not signed in, or this session, such as one in VS Code or in the cloud, loaded only the claude.ai connector | Stop before any call. Say that another XMemo connection is there, that this plugin does not use it, and that nothing was read or saved. Steps: `/mcp`, `plugin:xmemo:xmemo`, sign in. If it is not listed, turn off the claude.ai XMemo connector for Claude Code and start a new session. If it is still missing in a cloud session, use the plugin in Claude Code on a computer. |
 | One other tool or parameter is missing | This sign-in does not offer that feature | Name the feature, do the rest. |
 | A permission error | The sign-in lacks that permission | Name the permission, ask the user to reconnect the same account and allow it. |
 | A version conflict | Someone changed the record | Read it again, show the difference, and ask before writing. Never resend with only the version changed. |

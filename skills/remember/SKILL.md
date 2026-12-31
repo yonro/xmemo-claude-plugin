@@ -5,8 +5,14 @@ description: Save or change what XMemo remembers across chats. Use every time th
 
 # Capture key ideas
 
-Answer in the language of the user's latest message, not of saved text. Use only this
-plugin's XMemo connection. Read [XMemo tools](../setup/references/tools.md) and [what to
+**Connection first.** Use only this plugin's XMemo connection. In Claude Code its
+tools start with `mcp__plugin_xmemo_`. XMemo tools under any other name belong to another
+connection, even if they work and reach the same account. If only those are there, call
+none of them, not even to look: say that nothing was read or saved, and give the sign-in
+steps from [XMemo tools](../setup/references/tools.md).
+
+Answer in the language of the user's latest message, not of saved text. Read
+[XMemo tools](../setup/references/tools.md) and [what to
 save](../setup/references/saving.md) before the first call. Never claim a save that did
 not succeed.
 

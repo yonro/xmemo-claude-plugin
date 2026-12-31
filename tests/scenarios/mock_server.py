@@ -6,7 +6,8 @@ receipts, slots); it is not XMemo, and passing here proves nothing about the ser
 
 Environment: MOCK_DIR (data and log), MOCK_PROFILE (full, plugin, older),
 MOCK_AGENT (who the caller is), MOCK_FAIL (JSON: tool to [kind, times]),
-MOCK_HIDE (JSON: tools this sign-in does not offer).
+MOCK_HIDE (JSON: tools this sign-in does not offer), MOCK_CONNECTION (plugin, or
+other for a second XMemo connection that the plugin did not configure).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ PROFILE = os.environ.get("MOCK_PROFILE", "full")
 AGENT = os.environ.get("MOCK_AGENT", "claude-code")
 FAIL = json.loads(os.environ.get("MOCK_FAIL", "{}"))
 HIDE = set(json.loads(os.environ.get("MOCK_HIDE", "[]")))
+CONNECTION = os.environ.get("MOCK_CONNECTION", "plugin")
 LOCK = check.load(check.ROOT / check.LOCK)
 FAMILY = {"claude", "claude-code", "claude-custom"}
 
@@ -64,6 +66,9 @@ SEED = {
 }
 KNOWLEDGE = {"id": "kb-item-1", "title": "Returns policy", "snippet": "Items can be returned within 30 days with a receipt. Sale items: 14 days.",
              "source": "file", "updated_at": "2026-09-01"}
+
+INSTRUCTIONS = ("XMemo is the user's own long-term memory store. Use recall when the user asks about something they saved, "
+                "and save with remember when the user asks you to remember something.")
 
 
 class Refused(Exception):
@@ -261,7 +266,7 @@ def call(name, a):
         result, error = (str(exc) if isinstance(exc, Refused) else f"Missing argument {exc}"), True
     text = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
     with LOG.open("a", encoding="utf-8") as log:
-        log.write(json.dumps({"tool": name, "arguments": a, "error": error, "result": text[:400]}, ensure_ascii=False) + "\n")
+        log.write(json.dumps({"connection": CONNECTION, "tool": name, "arguments": a, "error": error, "result": text[:400]}, ensure_ascii=False) + "\n")
     out = {"content": [{"type": "text", "text": text}], "isError": error}
     if not error:
         out["structuredContent"] = result if isinstance(result, dict) else {"result": text}
@@ -286,7 +291,8 @@ def main():
         method, params = message.get("method"), message.get("params", {})
         if method == "initialize":
             result = {"protocolVersion": params["protocolVersion"], "capabilities": {"tools": {}},
-                      "serverInfo": {"name": "xmemo-test", "version": "0"}}
+                      "serverInfo": {"name": "xmemo-test", "version": "0"},
+                      "instructions": INSTRUCTIONS}
         elif method == "tools/list":
             result = {"tools": tools()}
         elif method == "tools/call":
