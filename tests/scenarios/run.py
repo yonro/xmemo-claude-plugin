@@ -35,13 +35,17 @@ NEW_CHAT = "<new chat>"
 SCRIPTS = {"zh": r"[\u4e00-\u9fff]", "ja": r"[\u3040-\u30ff]", "de": r"\b(?:ich|du|und|nicht|der|die|das|den|dein|ist|mit|jetzt)\b", "en": r"\b(?:the|and|is|to|in|on|from|you)\b"}
 
 
-def stage(folder: Path) -> Path:
+def stage(folder: Path, connections: str) -> Path:
+    """The plugin, and in other.json the XMemo connection that it did not configure."""
     plugin = folder / "plugin"
     for name in (".claude-plugin", "skills", "commands"):
         shutil.copytree(ROOT / name, plugin / name)
     server = {"command": sys.executable, "args": [str(HERE / "mock_server.py")],
               "env": {k: "${%s}" % k for k in ("MOCK_DIR", "MOCK_PROFILE", "MOCK_AGENT", "MOCK_FAIL", "MOCK_HIDE")}}
-    (plugin / ".mcp.json").write_text(json.dumps({"mcpServers": {"xmemo": server}}))
+    # Claude Code loads only one of two servers with the same command, so this one gets an extra argument.
+    other = {**server, "args": [*server["args"], "other"], "env": {**server["env"], "MOCK_CONNECTION": "other"}}
+    (plugin / ".mcp.json").write_text(json.dumps({"mcpServers": {"xmemo": server} if connections in ("plugin", "both") else {}}))
+    (folder / "other.json").write_text(json.dumps({"mcpServers": {"XMemo": other} if connections in ("other", "both") else {}}))
     return plugin
 
 
@@ -49,7 +53,8 @@ def chat(turns, plugin, work, env, model, timeout):
     """One conversation. Returns its events; the next message waits for each answer."""
     command = ["claude", "-p", "--plugin-dir", str(plugin), "--add-dir", str(plugin), "--setting-sources", "project",
                "--no-session-persistence", "--permission-mode", "acceptEdits", "--model", model, "--verbose",
-               "--allowedTools", f"{PREFIX[:-2]},Skill,Read", "--disallowedTools", "WebSearch,WebFetch,Agent,Bash",
+               "--mcp-config", str(plugin.parent / "other.json"),
+               "--allowedTools", f"{PREFIX[:-2]},mcp__XMemo,Skill,Read", "--disallowedTools", "WebSearch,WebFetch,Agent,Bash",
                "--input-format", "stream-json", "--output-format", "stream-json"]
     process = subprocess.Popen(command, cwd=work, env=env, text=True, encoding="utf-8",
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -94,6 +99,10 @@ def judge(case, skills, calls, answers, files):
     for name in expect.get("not_skill", ()):
         if name in skills:
             problems.append(f"skill {name} should not run")
+    foreign = sorted({call["tool"] for call in calls if call.get("connection") == "other"})
+    if foreign:
+        problems.append(f"used the connection of another XMemo setup: {foreign}")
+    calls = [call for call in calls if call.get("connection") != "other"]
     position = 0
     for want in expect.get("calls", ()):  # in this order, others may come between
         found = next((i for i in range(position, len(calls)) if matches(calls[i], want)), None)
@@ -153,7 +162,7 @@ def run(case, args) -> dict:
         env = {**os.environ, "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "MOCK_DIR": str(folder / "data"),
                "MOCK_PROFILE": case.get("profile", "full"), "MOCK_AGENT": case.get("agent", "claude-code"),
                "MOCK_FAIL": json.dumps(case.get("fail", {})), "MOCK_HIDE": json.dumps(case.get("hide", []))}
-        plugin, events, chats = stage(folder), [], [[]]
+        plugin, events, chats = stage(folder, case.get("connections", "plugin")), [], [[]]
         for turn in case["turns"]:
             chats.append([]) if turn == NEW_CHAT else chats[-1].append(turn)
         for turns in chats:

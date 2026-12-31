@@ -5,9 +5,15 @@ description: Set up XMemo or fix its connection. Use when the user says "set up 
 
 # Set up XMemo
 
+**Connection first.** Use only this plugin's XMemo connection. In Claude Code its
+tools start with `mcp__plugin_xmemo_`. XMemo tools under any other name belong to another
+connection, even if they work and reach the same account. If only those are there, call
+none of them, not even to look: say that nothing was read or saved, and give the sign-in
+steps from [XMemo tools](references/tools.md).
+
 Answer in the language of the user's latest message, in short steps, one question at a
-time. If the user came with a task, connect and return to it. Use only this plugin's
-XMemo connection, and read [XMemo tools](references/tools.md) before the first call.
+time. If the user came with a task, connect and return to it. Read
+[XMemo tools](references/tools.md) before the first call.
 
 ## 1. Connect
 
