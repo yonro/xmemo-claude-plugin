@@ -80,7 +80,11 @@ CONNECTION_RULE = (
     "**Connection first.** Use only this plugin's XMemo connection. In Claude Code its tools start "
     "with `mcp__plugin_xmemo_`. XMemo tools under any other name belong to another connection, even "
     "if they work and reach the same account. If only those are there, call none of them, not even to "
-    "look: say that nothing was read or saved, and give the sign-in steps from [XMemo tools]("
+    "look: say that nothing was read or saved, and follow \"Only another connection\" in [XMemo tools]("
+)
+CONSENT_RULE = (
+    "In a cloud session, ask first: the user's clear yes to that question is the only thing that "
+    "allows the other connection."
 )
 FOCUSED_SKILL_MARKERS = {
     "checkpoint": {"update_state", "XMemo checkpoint: saved", "expected_version"},
@@ -510,7 +514,7 @@ def validate_skills(errors: list[str]) -> None:
             fail(errors, f"{path.relative_to(ROOT)} description exceeds {MAX_DESCRIPTION} characters")
         if len(text.encode("utf-8")) > MAX_SKILL_BYTES:
             fail(errors, f"{path.relative_to(ROOT)} exceeds {MAX_SKILL_BYTES} bytes")
-        if CONNECTION_RULE not in re.sub(r"\s+", " ", text):
+        if any(rule not in re.sub(r"\s+", " ", text) for rule in (CONNECTION_RULE, CONSENT_RULE)):
             fail(errors, f"{path.relative_to(ROOT)} must contain the full \"Connection first\" rule")
 
         for marker in FOCUSED_SKILL_MARKERS.get(name, set()):

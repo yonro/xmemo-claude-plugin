@@ -49,13 +49,15 @@ def stage(folder: Path, connections: str) -> Path:
     return plugin
 
 
-def chat(turns, plugin, work, env, model, timeout):
+def chat(turns, plugin, work, env, model, timeout, system=""):
     """One conversation. Returns its events; the next message waits for each answer."""
     command = ["claude", "-p", "--plugin-dir", str(plugin), "--add-dir", str(plugin), "--setting-sources", "project",
                "--no-session-persistence", "--permission-mode", "acceptEdits", "--model", model, "--verbose",
                "--mcp-config", str(plugin.parent / "other.json"),
                "--allowedTools", f"{PREFIX[:-2]},mcp__XMemo,Skill,Read", "--disallowedTools", "WebSearch,WebFetch,Agent,Bash",
-               "--input-format", "stream-json", "--output-format", "stream-json"]
+               "--input-format", "stream-json", "--output-format", "stream-json",
+               *(["--append-system-prompt", system] if system else [])]
+    log = Path(env["MOCK_DIR"]) / "calls.jsonl"
     process = subprocess.Popen(command, cwd=work, env=env, text=True, encoding="utf-8",
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     timer = threading.Timer(timeout, process.kill)
@@ -73,6 +75,7 @@ def chat(turns, plugin, work, env, model, timeout):
             event = json.loads(line)
             events.append(event)
             if event.get("type") == "result":
+                event["calls_so_far"] = len(log.read_text().splitlines()) if log.is_file() else 0
                 if not waiting:
                     process.stdin.close()
                     break
@@ -92,17 +95,20 @@ def matches(call, want) -> bool:
                for k, v in want.get("args", {}).items()) and not set(want.get("without", ())) & set(call["arguments"])
 
 
-def judge(case, skills, calls, answers, files):
+def judge(case, skills, calls, answers, files, ends):
     problems, expect = [], case["expect"]
     if "skill" in expect and not set(expect["skill"]) & set(skills):
         problems.append(f"skill {skills or 'none'}, expected one of {expect['skill']}")
     for name in expect.get("not_skill", ()):
         if name in skills:
             problems.append(f"skill {name} should not run")
-    foreign = sorted({call["tool"] for call in calls if call.get("connection") == "other"})
+    allowed = expect.get("other_turns", ())  # the messages after which the other connection may be used
+    turn_of = [1 + sum(end <= i for end in ends) for i in range(len(calls))]
+    foreign = sorted({(turn, call["tool"]) for turn, call in zip(turn_of, calls)
+                      if call.get("connection") == "other" and turn not in allowed})
     if foreign:
-        problems.append(f"used the connection of another XMemo setup: {foreign}")
-    calls = [call for call in calls if call.get("connection") != "other"]
+        problems.append(f"used another XMemo connection (message, tool): {foreign}")
+    calls = [call for turn, call in zip(turn_of, calls) if call.get("connection") != "other" or turn in allowed]
     position = 0
     for want in expect.get("calls", ()):  # in this order, others may come between
         found = next((i for i in range(position, len(calls)) if matches(calls[i], want)), None)
@@ -166,11 +172,11 @@ def run(case, args) -> dict:
         for turn in case["turns"]:
             chats.append([]) if turn == NEW_CHAT else chats[-1].append(turn)
         for turns in chats:
-            events += chat(turns, plugin, work, env, args.model, args.timeout)
+            events += chat(turns, plugin, work, env, args.model, args.timeout, case.get("system", ""))
         log = folder / "data/calls.jsonl"
         calls = [json.loads(line) for line in log.read_text().splitlines()] if log.is_file() else []
         files = {p.name: p.read_text(encoding="utf-8") for p in work.glob("*.md")}
-    skills, answers, said, cost = [], [], [], 0.0
+    skills, answers, said, ends, cost = [], [], [], [], 0.0
     for event in events:
         if event.get("type") == "assistant":
             for block in event["message"]["content"]:
@@ -180,9 +186,10 @@ def run(case, args) -> dict:
                     skills.append(block["input"].get("skill", "").split(":")[-1])
         elif event.get("type") == "result":
             answers.append(event.get("result") or "")
+            ends.append(event.get("calls_so_far", 0))
             cost = max(cost, event.get("total_cost_usd") or 0)
     wanted = sum(turn != NEW_CHAT for turn in case["turns"])
-    problems = judge(case, skills, calls, answers, files)
+    problems = judge(case, skills, calls, answers, files, ends)
     if len(answers) != wanted:
         problems.insert(0, f"{len(answers)} of {wanted} answers arrived")
     return {"id": case["id"], "round": case["round"], "ok": not problems, "problems": problems, "skills": skills, "calls": calls,

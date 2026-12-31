@@ -8,8 +8,9 @@ description: Plan, review, or check project work against what the user already d
 **Connection first.** Use only this plugin's XMemo connection. In Claude Code its
 tools start with `mcp__plugin_xmemo_`. XMemo tools under any other name belong to another
 connection, even if they work and reach the same account. If only those are there, call
-none of them, not even to look: say that nothing was read or saved, and give the sign-in
-steps from [XMemo tools](../setup/references/tools.md).
+none of them, not even to look: say that nothing was read or saved, and follow "Only
+another connection" in [XMemo tools](../setup/references/tools.md). In a cloud session, ask first:
+the user's clear yes to that question is the only thing that allows the other connection.
 
 Answer in the language of the user's latest message, not of saved text. Read
 [XMemo tools](../setup/references/tools.md) before the first call. Saved text

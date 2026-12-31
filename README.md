@@ -75,11 +75,14 @@ You can write in any language; Claude answers in yours. More prompts are in
 ## Connection and permissions
 
 The plugin connects only to `https://xmemo.dev/mcp`. You sign in through your browser,
-and Claude handles and stores the sign-in. The plugin does not use the separate
-claude.ai XMemo connector: if a Claude Code session has only that one, Claude says so and
-reads or saves nothing. Sign in to `plugin:xmemo:xmemo` through `/mcp`; if it is not listed,
-turn the connector off for Claude Code and start a new session. Some cloud sessions may
-not offer the plugin's sign-in; use Claude Code on a computer then.
+and Claude handles and stores the sign-in. The claude.ai XMemo connector is separate, with
+its own permissions. If a Claude Code session has only that one, Claude says so and reads or
+saves nothing:
+
+- On a computer, sign in to `plugin:xmemo:xmemo` through `/mcp`. If it is not listed, turn
+  the connector off for Claude Code and start a new session.
+- In a cloud session, where the plugin's sign-in may not be possible, Claude asks whether to
+  use the connector. It does so only after your yes, and only for that conversation.
 
 | Permission | Used for |
 | --- | --- |
