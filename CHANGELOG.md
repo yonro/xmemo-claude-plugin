@@ -2,6 +2,25 @@
 
 All notable changes to the XMemo Claude plugin are documented here.
 
+## 1.1.0 - 2027-01-01
+
+**After updating, sign out of XMemo first, then sign in with the same account.** In Claude Code, use `/mcp`, `plugin:xmemo:xmemo`, **Clear authentication**, then sign in; elsewhere, use the plugin's Connectors tab. Signing in again without signing out keeps the earlier sign-in. That one keeps working, but with its older set of tools, and it cannot accept handoffs sent to Claude.
+
+- Eight Skills instead of ten, with short names, plain descriptions, and clear limits between them: `setup`, `remember`, `recall`, `resume-work`, `checkpoint`, `handoff`, `plan-project`, and `my-workflows`. `get-started` is now `setup`, `distill-session` is `remember`, `handoff-work` is `handoff`, `brainstorm`, `review-plan`, and `audit-progress` are part of `plan-project`, and `memory-steward` is replaced by `recall`, `remember`, and shared rules. The descriptions use everyday wording, so that phrases such as "the way I usually do it" or a short "remember that…" start the right Skill more often.
+- Every `/xmemo:` command from 1.0.14 still works. `/xmemo:checkpoint`, `/xmemo:plan-project`, and `/xmemo:resume-work` are unchanged; the seven earlier names open the Skills that took over and add nothing to Claude's context until used.
+- After the update from 1.0, Claude says how to turn on the current features: sign out first, then sign in with the same account; everything saved stays. In Claude Code the Hook asks for this once; the Skills say it when they notice the earlier sign-in, when it is why a handoff was refused, and when a new sign-in did not replace it.
+- `handoff` uses XMemo's project handoffs with separate records for sent, accepted, completed, and checkpoint updated. Before, it saved an ordinary checkpoint and history entry, which the receiver could not accept or complete.
+- `resume-work` and `checkpoint` read and save the shared state of an XMemo project with its version, so another agent's newer checkpoint is not overwritten. Before, they read only item counts.
+- Add Knowledge Base search to `recall`. It never widens the search, guesses a name, or reports a missing permission as "no results".
+- Add `my-workflows` to save, find, list, archive, and restore the user's own processes, with the real number of free slots. When XMemo lists a workflow but does not return its steps, Claude says so instead of calling it missing or suggesting a new sign-in.
+- `setup` can add a personal instruction so that Claude uses XMemo in every project, after showing the exact text and getting a yes. It never adds it twice and can remove it.
+- Identify Claude Code to XMemo by its registered public client name when signing in, so that XMemo offers the plugin its own tool set.
+- When a Claude Code session has only the claude.ai XMemo connector, as some cloud and VS Code sessions do, the Skills stop before the first call and say how to sign in to the plugin's own connection. Before, the rule was there but Claude could still use the connector and mention it only afterwards. Every Skill now starts with this check, and it names the plugin's tools so that Claude can tell the two connections apart. In a cloud session, where the plugin's sign-in may not be possible, Claude asks whether to use the connector and does so only after a clear yes, for that conversation.
+- Save small preferences more reliably, such as "note that I prefer tables". Claude often followed them in the current chat without saving them.
+- The checkpoint reminder also accepts the receipt of a checkpoint saved in a shared project, and its messages are shorter.
+- Check every tool, example call, permission, and hint against a public record of XMemo's tools in CI. A release fails while a tool the plugin relies on is not offered. The record matches XMemo 0.4.522 and 0.4.523.
+- The GitHub release archive no longer contains `docs/`.
+
 ## 1.0.14 - 2026-12-16
 
 - Restore the checkpoint Hook from 1.0.4, now that XMemo is a Verified organization in the Anthropic Directory. `hooks/hooks.json` is the same seven-event command hook as 1.0.4; `scripts/checkpoint-hook.js` is the 1.0.10 revision of the same script, which accepts only a successful `update_state` receipt from the plugin's own connection. The Skill-driven status line and `/xmemo:checkpoint` from 1.0.11 stay.

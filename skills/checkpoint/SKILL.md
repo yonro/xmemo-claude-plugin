@@ -1,46 +1,59 @@
 ---
 name: checkpoint
-description: Save one verified XMemo working checkpoint for the current project now, replacing the previous one, so the next session or agent can continue from an exact next action. Use when the user asks to checkpoint, save progress, save where we are, or prepare to stop, switch machines, or hand over; or when a material milestone was just completed. Never saves raw transcripts, sensitive data, or unverified claims.
+description: Save where the current work stands in XMemo so any later session or AI tool can continue. Use when the user says save progress, checkpoint, pause here, or is about to stop or switch machines, or when a milestone was just verified and work remains. Not for lasting facts (remember), giving work to another agent, or updating a checkpoint from a handoff result (handoff).
 ---
 
-# XMemo Checkpoint
+# Save my progress
 
-Save the verified working state of one scope in one `update_state` call. Follow **scope → evidence → compose → save → status**.
+**Connection first.** Use only this plugin's XMemo connection. In Claude Code its
+tools start with `mcp__plugin_xmemo_`. XMemo tools under any other name belong to another
+connection, even if they work and reach the same account. If only those are there, call
+none of them, not even to look: say that nothing was read or saved, and follow "Only
+another connection" in [XMemo tools](../setup/references/tools.md). In a cloud session, ask first:
+the user's clear yes to that question is the only thing that allows the other connection.
 
-## 1. Scope
+Answer in the language of the user's latest message, not of saved text. Read
+[XMemo tools](../setup/references/tools.md) before the first call.
 
-Identify the project, repository, or task the checkpoint belongs to. Reuse the project's existing state slot; use the default `active_task` when none exists. Check whether XMemo tools are available on the plugin's own connection first. If they are not, say that nothing was saved, suggest `/mcp` in Claude Code or the plugin's Connectors tab in the Claude app or Cowork, and end with `XMemo checkpoint: unavailable`.
+If the progress comes from work handed to another agent, stop and use the `handoff`
+skill, even when the user says "just update the checkpoint". Saving it here would lose
+the link to the result.
 
-## 2. Gather evidence
+1. **Check.** Use only what this session verified: results, changed files, tests,
+   commits, decisions. If nothing changed since the last checkpoint, do not write.
+2. **Write.** Goal, verified status, what not to repeat, blocker if any, and one
+   exact next action. Leave out transcripts, sign-in details, and guesses.
+3. **Save** with one `update_state` call, in the place below.
+4. **Report** the next action and where it was saved, then one status line.
 
-Use only what this session verified: commands that ran and their results, files changed, tests, commits, pull requests, releases, and decisions the user settled. Read the existing checkpoint with `search_memory` (use `time_order=desc` where supported) so the new one replaces it instead of stacking a second one.
+## Where to save
 
-If nothing durable changed since that checkpoint, do not write. Say so and end with `XMemo checkpoint: not needed`.
+**A project that exists in XMemo.** Read `get_project_state` first. Pass `project`
+and the same `workstream` as before. Set `expected_version` to the version of your
+own checkpoint in that workstream, or 0 when there is none. Saving replaces the
+checkpoint, so carry over what is still true. It does not expire.
 
-## 3. Compose
+```json
+{"tool":"update_state","arguments":{"project":"Atlas","slot_kind":"checkpoint","workstream":"guide","objective":"Ship the guide","progress":"Draft checked, links pending","next_action":"Check every link in chapter 2","status":"active","verification_state":"claimed","expected_version":3}}
+```
 
-Write a compact checkpoint with:
+If work waits on someone else, set `status` to `blocked` and add `blocked_reason`.
 
-- current objective;
-- verified status and evidence;
-- completed work not to repeat;
-- settled decisions;
-- blocker or required input, if any;
-- stable artifact references (paths, branch, commit, pull request, run);
-- one exact next action another session or agent can execute.
+**Anything else.** Leave out `project`. Use a `state_key` named after the repository
+or task, so that different work does not overwrite it. Without `ttl_seconds` it
+expires after 24 hours; pass 0 to keep it until replaced.
 
-Leave out raw transcripts, sign-in details, personal identifiers, speculation, and verbose reasoning. Mark anything unverified as unverified, or leave it out.
+```json
+{"tool":"update_state","arguments":{"state_key":"atlas-guide","current_task":"Guide draft checked, links pending","next_action":"Check every link in chapter 2","ttl_seconds":0}}
+```
 
-## 4. Save
+Never create a project just to save progress, and never save to a second place
+after a refusal.
 
-Call `update_state` once on the plugin's own XMemo connection. Do not use a same-named tool on any other server. When the user invoked this Skill directly, save without a further question; otherwise follow the save rules in `../memory-steward/SKILL.md`. Use `record_event` only for a significant milestone or handoff, as `/xmemo:handoff-work` describes.
+## Status line
 
-## 5. Report status
+End with exactly one line:
 
-Return a two-line receipt: what the checkpoint now says the next action is, and whether an older checkpoint was replaced. End with exactly one line:
-
-- `XMemo checkpoint: saved` only after `update_state` returned a successful receipt;
-- `XMemo checkpoint: not needed` when nothing durable changed;
-- `XMemo checkpoint: unavailable` when the plugin connection is not authorized.
-
-Never claim a save that did not succeed. Read `../memory-steward/references/memory-policy.md` for what may be saved and `../memory-steward/references/tool-routing.md` for tool routing.
+- `XMemo checkpoint: saved` only after `update_state` confirmed it in this turn
+- `XMemo checkpoint: not needed` when nothing lasting changed
+- `XMemo checkpoint: unavailable` when XMemo could not be used, with the reason
