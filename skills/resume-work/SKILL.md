@@ -1,6 +1,6 @@
 ---
 name: resume-work
-description: Pick up unfinished work from XMemo in a new conversation. Use when the user asks where they left off, what they last worked on, what is still open, what changed since last time, or to continue a project or task, including one started in ChatGPT, Codex, or another AI tool. Not for general questions about past decisions (recall).
+description: Resume XMemo work on “继续工作” or “continue work”. Use when the user asks where they left off, what they last worked on, what is still open, what changed since last time, or to continue a project or task, including one started in ChatGPT, Codex, or another AI tool. Not for general questions about past decisions (recall).
 ---
 
 # Pick up where I left off
@@ -48,4 +48,4 @@ blocks it, and one next step. Then:
 
 Looking is read-only. Save progress only through the `checkpoint` skill.
 
-On Preview, follow [coordination](../handoff/SKILL.md) for delegated plan work. A lookup alone never authorizes execution.
+On Preview, follow [coordination](../handoff/SKILL.md) for a delegated plan. For an authorized exact TODO stream, start with get_project_state and check claim_plan before other reads. A lookup alone never authorizes execution.
