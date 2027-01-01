@@ -47,3 +47,5 @@ blocks it, and one next step. Then:
   Reading a handoff does not accept it.
 
 Looking is read-only. Save progress only through the `checkpoint` skill.
+
+On Preview, follow [coordination](../handoff/SKILL.md) for delegated plan work. A lookup alone never authorizes execution.
