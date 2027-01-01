@@ -1,1 +1,1 @@
-{"mcpServers": {"xmemo": {"type": "http", "url": "https://preview.xmemo.dev/mcp", "headers": {"Authorization": "Bearer ${XMEMO_PREVIEW_KEY}"}}}}
+{"mcpServers":{"xmemo":{"type":"http","url":"https://preview.xmemo.dev/mcp"}}}

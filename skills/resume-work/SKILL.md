@@ -49,3 +49,4 @@ blocks it, and one next step. Then:
 Looking is read-only. Save progress only through the `checkpoint` skill.
 
 On Preview, follow [coordination](../handoff/SKILL.md) for a delegated plan. For an authorized exact TODO stream, start with get_project_state and check claim_plan before other reads. A lookup alone never authorizes execution.
+Report review, test execution and TODO acceptance separately. Without an acceptance record, never say all work is complete. Missing test evidence means unknown.

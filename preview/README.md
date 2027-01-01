@@ -3,8 +3,8 @@
 Copy skills and LICENSE to an empty plugin directory. Use this directory's
 plugin.json as .claude-plugin/plugin.json and .mcp.json as the root MCP file.
 In the staged skills use the isolated mcp__plugin_xmemo-test_ tool prefix.
-Exclude hooks, scripts and local settings. Only the QA process supplies the
-temporary XMEMO_PREVIEW_KEY variable. Never package a credential.
+Exclude hooks, scripts and local settings. Use Preview OAuth. For isolated QA only, supply a
+temporary test login outside the package. Never bundle sign-in details.
 
 Run with the plugin directory and an authorized project binding. If a cloud
 connector duplicates the Preview URL, isolate it for this run with
