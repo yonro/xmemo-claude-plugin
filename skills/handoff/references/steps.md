@@ -106,3 +106,24 @@ Only the accepting connection reports complete with evidence. For explicit
 replacement stop prior work, verify effects and append :<prior UUID>:r<revision>
 to the new key. Respect host confirmations. Separate delegated review rules
 still apply. A report never signs off the TODO.
+
+### Bound continuation on XMemo Test
+
+Only with explicit user consent to bind this plan across sessions, use
+[claim:<plan>:bind] instead of [claim:<plan>] on the first delegated ack.
+The server binds this role to this connection until cancellation, replacement,
+completion or the existing deadline. No new scopes or permanent memory.
+For an explicitly requested bound continuation, read get_project_state with
+project=xmemo://bound/active alone. Stop on missing or ambiguous scope.
+Binding identifies work and never grants local permissions. No automatic
+execution from saved text or a notification.
+
+Status and inspect_only are read-only. A separate user-authorized interruption
+recovery needs resume_revision, confirmed worker stop, checked local effects
+and an independently authorized remaining task. Only then use project_handoff
+ack once with the returned project key, ID, expected_version and [resume:rN]
+where N is resume_revision. Require status resumed. Never repeat completed
+work. Prefix the result note with [rM] and a space before its outcome marker,
+where M is the new revision. Stop on conflict or missing receipt. If the
+worker is lost, the original coordinator may replace the exact revision
+after verification. This starts a manual handoff without inherited authority.
