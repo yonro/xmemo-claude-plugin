@@ -74,6 +74,6 @@ Only an open handoff, only on an explicit request. The history stays.
 
 ## When the outcome is unclear
 
-Read the project state before anything else. `create` and `ack` may be repeated with
+Read only the matching plan or exact stream. Never retry a delegated claim. For manual handoffs only, `create` and `ack` may be repeated with
 the same content and the same `idempotency_key`; the other steps may not be repeated
 blindly.

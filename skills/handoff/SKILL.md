@@ -30,8 +30,11 @@ and say that no handoff was sent or confirmed. Never use `update_state`,
 `record_event`, `remember`, or a to-do as a receipt, or `update_state` to bring in a
 handoff result when `reconcile` is not possible.
 
-Before every step, read `get_project_state` with `detail` `full`, and take the
-project, workstream, handoff ID, and version from it. Then follow
+For a named Preview plan, first read only get_project_state with
+project=xmemo://project/<key>/plan/<slug> and detail=full. Never fall back
+to all streams or memories. Reuse that ID/version and fresh ack for completion.
+Use the plain project key for writes. Otherwise check the exact state before
+a transition. Follow
 [handoff steps](references/steps.md). Stop on a refusal, an expired or closed
 handoff, or two possible matches.
 
@@ -39,8 +42,7 @@ After each step, say in one line what is now true and who acts next. For inbox-o
 
 ## Preview coordination v2
 
-For “继续工作” or “continue work” use get_project_state for the user-selected
-project. Preview L0/L1: xmemo://project/<key>/plan/<slug> includes full L2.
+For “继续工作” or “continue work” the scoped Preview read covers L0 through L2.
 Exact stream: xmemo://project/<key>/workstream/<stream>. Check L3 conflicts.
 Query L4 knowledge only on request. Status and inspect_only stay read-only.
 
