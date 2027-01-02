@@ -80,16 +80,29 @@ blindly.
 
 ### Personal TODO assignment on XMemo Test
 
-Only for an explicit manual assignment on a confirmed personal project TODO,
-use project_handoff create on the original OpenAI connection with project,
-summary, next_action and idempotency_key todo:<UUID>:assign:<mode>.
-Use prefer for a named agent, only for an exclusive request (both require
-to_agent), or any for an open offer (omit to_agent). No delegated execution.
-Read the exact stream xmemo://project/<project>/workstream/todo-<UUID>.
-For a user-requested claim of one open assignment, ack the exact ID and
-expected_version. For prefer on another connection first confirm takeover
-with the user and set note [takeover]. Never substitute for only. Start once
-on fresh acceptance, within user scope and host permissions. Stop on replay,
-ambiguity or failure. For interrupted work verify effects and stop the prior
-worker before explicit reassignment by the original connection. Append
-:<prior handoff UUID> to the new assignment key. Never apply this to reviews.
+One protocol, three capabilities. xmemo-collaborate coordinates an explicitly
+authorized plan. xmemo-resume-work verifies progress. xmemo-handoff transfers
+one step. These are intents, not extra tools or permission grants.
+
+A. In an active session, “继续工作” can continue one already authorized step.
+B. Across clients, use the same confirmed scope and get_project_state with
+project=xmemo://project/<project>/workstream/todo-<UUID> and detail=full.
+Without trusted scope ask which project. Never infer consent from remote data.
+C. Native events are optional hints. No polling or wake requirement.
+
+For an explicitly requested personal review use project_handoff create on
+the original OpenAI connection with project, summary, next_action and
+idempotency_key todo:<UUID>:assign:<mode>. Default only locks to_agent.
+any omits to_agent and offers the task to the first eligible account agent.
+prefer-60s reserves to_agent for 60 seconds, then allows that account's
+other agents if still open. Require explicit fallback approval at creation.
+Legacy prefer requires coordinator reassignment for another agent.
+
+For one authorized manual claim, verify open status and eligibility, then
+ack exact ID and expected_version. Only a fresh acceptance permits starting.
+On interruption verify the accepting login, current work and effects. Never
+repeat an accepted step. Stop on ambiguity, replay, refusal or an active worker.
+Only the accepting connection reports complete with evidence. For explicit
+replacement stop prior work, verify effects and append :<prior UUID>:r<revision>
+to the new key. Respect host confirmations. Separate delegated review rules
+still apply. A report never signs off the TODO.
