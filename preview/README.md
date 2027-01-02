@@ -21,3 +21,9 @@ alone differs. A successful read or Connected status does not prove routing.
 If upgrading a previously generic Preview connection, sign out only this
 plugin then authorize again. Some hosts hide agent fields. Confirm the binding using a directed read before
 testing directed claims. Never use the display name to confer identity.
+
+The private tools.json records parameters, required inputs, action enums
+and advertised scopes. It is test evidence only. Exclude it from the
+installable bundle. Compare against the running source projection with
+tests/test_preview_connector_contract.py in MemoryOS and both plugin roots
+set as described in ADR-0068. A missing tool is not proof of expired OAuth.

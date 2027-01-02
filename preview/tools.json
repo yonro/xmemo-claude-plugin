@@ -1,0 +1,474 @@
+{
+  "create_pending_decision": {
+    "actions": [],
+    "parameters": [
+      "context",
+      "due_at",
+      "options_json"
+    ],
+    "required": [
+      "context"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "create_restart_snapshot": {
+    "actions": [],
+    "parameters": [
+      "bucket",
+      "decision_limit",
+      "metadata_json",
+      "project",
+      "reminder_limit",
+      "scope",
+      "session_id",
+      "state_key",
+      "timeline_limit",
+      "ttl_seconds"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "explain_memory": {
+    "actions": [],
+    "parameters": [
+      "memory_id",
+      "query"
+    ],
+    "required": [
+      "memory_id"
+    ],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "forget": {
+    "actions": [],
+    "parameters": [
+      "memory_id",
+      "mode",
+      "reason",
+      "target"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "get_mcp_identity": {
+    "actions": [],
+    "parameters": [],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "get_project_context": {
+    "actions": [],
+    "parameters": [
+      "durable_query",
+      "include_durable_context",
+      "max_items",
+      "max_tokens",
+      "project_id",
+      "recent_hours"
+    ],
+    "required": [
+      "project_id"
+    ],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "get_project_state": {
+    "actions": [],
+    "parameters": [
+      "detail",
+      "include_checkpoints",
+      "include_handoffs",
+      "include_paths",
+      "project",
+      "since_cursor",
+      "workstream"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "project": {
+    "actions": [
+      "update",
+      "set_review_due",
+      "create",
+      "resolve",
+      "reopen",
+      "supersede",
+      "link",
+      "update_metadata",
+      "set_availability",
+      "unlink",
+      "save"
+    ],
+    "parameters": [
+      "access_state",
+      "action",
+      "client_mutation_id",
+      "content",
+      "context",
+      "conversation_link_ref",
+      "date_display",
+      "decision",
+      "decision_ref",
+      "default_source_mode",
+      "default_tab",
+      "description",
+      "entity",
+      "excerpt",
+      "expected_version",
+      "linked_entity_refs",
+      "memory_ref",
+      "name",
+      "new_context",
+      "occurred_at",
+      "options",
+      "patch",
+      "project_id",
+      "project_tags",
+      "provider",
+      "provider_ref",
+      "rationale",
+      "resolution",
+      "resource_link_ref",
+      "resource_type",
+      "review_due_at",
+      "source_label",
+      "tags",
+      "timezone",
+      "title",
+      "uri"
+    ],
+    "required": [
+      "action",
+      "entity"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "project_handoff": {
+    "actions": [
+      "create",
+      "ack",
+      "complete",
+      "cancel",
+      "reconcile"
+    ],
+    "parameters": [
+      "action",
+      "checkpoint_version",
+      "do_not_repeat_refs",
+      "expected_version",
+      "handoff_id",
+      "idempotency_key",
+      "next_action",
+      "note",
+      "project",
+      "summary",
+      "to_actor_id",
+      "to_agent",
+      "unknown_refs",
+      "unverified_refs",
+      "verified_refs",
+      "workstream"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "read_memory": {
+    "actions": [],
+    "parameters": [
+      "anchor",
+      "limit",
+      "memory_id",
+      "offset",
+      "ordinal",
+      "version"
+    ],
+    "required": [
+      "memory_id"
+    ],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "recall": {
+    "actions": [],
+    "parameters": [
+      "hypothetical_answer",
+      "include_global",
+      "limit",
+      "path",
+      "path_mode",
+      "project",
+      "query",
+      "query_mode",
+      "since",
+      "time_order",
+      "until"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "recall_cloud_skill": {
+    "actions": [],
+    "parameters": [
+      "cursor",
+      "limit",
+      "list",
+      "name",
+      "query"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "recall_context": {
+    "actions": [],
+    "parameters": [
+      "hypothetical_answer",
+      "include_global",
+      "max_items",
+      "max_tokens",
+      "path",
+      "path_mode",
+      "project",
+      "query",
+      "query_mode",
+      "since",
+      "time_order",
+      "until"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "record_event": {
+    "actions": [],
+    "parameters": [
+      "content",
+      "event_type",
+      "session_id"
+    ],
+    "required": [
+      "content"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "remember": {
+    "actions": [],
+    "parameters": [
+      "content",
+      "create_project",
+      "path",
+      "project"
+    ],
+    "required": [
+      "content"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "resolve_decision": {
+    "actions": [],
+    "parameters": [
+      "decision_id",
+      "resolution"
+    ],
+    "required": [
+      "decision_id",
+      "resolution"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "restore_memory": {
+    "actions": [],
+    "parameters": [
+      "memory_id",
+      "reason"
+    ],
+    "required": [
+      "memory_id"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "restore_restart_snapshot": {
+    "actions": [],
+    "parameters": [
+      "bucket",
+      "project",
+      "record_restore_event",
+      "restore_state",
+      "scope",
+      "snapshot_id",
+      "source_session_id",
+      "state_key",
+      "target_session_id",
+      "ttl_seconds"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "save_cloud_skill": {
+    "actions": [
+      "save",
+      "archive",
+      "restore"
+    ],
+    "parameters": [
+      "action",
+      "description",
+      "expected_version",
+      "idempotency_key",
+      "name",
+      "skill_id",
+      "steps",
+      "tags"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "search_knowledge": {
+    "actions": [],
+    "parameters": [
+      "knowledge_base_id",
+      "limit",
+      "query"
+    ],
+    "required": [
+      "query"
+    ],
+    "scopes": [
+      "knowledge:read"
+    ]
+  },
+  "search_memory": {
+    "actions": [],
+    "parameters": [
+      "hypothetical_answer",
+      "include_global",
+      "limit",
+      "memory_type",
+      "path",
+      "path_filter",
+      "path_mode",
+      "prefer_working",
+      "project",
+      "query",
+      "query_mode",
+      "since",
+      "time_order",
+      "until"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "todo": {
+    "actions": [
+      "create",
+      "update",
+      "complete",
+      "list",
+      "set_archive"
+    ],
+    "parameters": [
+      "action",
+      "archive_days",
+      "client_mutation_id",
+      "content",
+      "cursor",
+      "due_at",
+      "due_before",
+      "expected_version",
+      "item_status",
+      "limit",
+      "note",
+      "owner_timezone",
+      "previous_days",
+      "priority",
+      "project_id",
+      "query",
+      "search",
+      "status",
+      "title",
+      "todo_id"
+    ],
+    "required": [
+      "action"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "update_memory": {
+    "actions": [],
+    "parameters": [
+      "content",
+      "memory_id",
+      "memory_type",
+      "path"
+    ],
+    "required": [
+      "memory_id"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "update_state": {
+    "actions": [],
+    "parameters": [
+      "blocked_reason",
+      "content",
+      "current_task",
+      "evidence_refs",
+      "expected_version",
+      "next_action",
+      "objective",
+      "progress",
+      "project",
+      "slot_kind",
+      "state_key",
+      "status",
+      "ttl_seconds",
+      "verification_state",
+      "workstream"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:write"
+    ]
+  }
+}
