@@ -178,3 +178,9 @@ snapshot:restored:<WIP hash> only after local verification, with unchanged
 pins and the destination's current expected_version. On a conflict, missing
 fields or unbound connection, stop and report local recovery separately.
 Never switch accounts or close the sender's task to force a match.
+
+For a verification-only transfer, check the current work status before
+creating a destination checkpoint. Do not reopen completed work to record
+a receipt. Keep the validated status only when the task, manifest and local
+evidence agree. If the status is uncertain or differs, report the difference
+without changing it. Recovery alone never approves or completes a task.
