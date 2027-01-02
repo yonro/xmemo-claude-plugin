@@ -27,3 +27,15 @@ and advertised scopes. It is test evidence only. Exclude it from the
 installable bundle. Compare against the running source projection with
 tests/test_preview_connector_contract.py in MemoryOS and both plugin roots
 set as described in ADR-0068. A missing tool is not proof of expired OAuth.
+
+## Core 28 Preview
+
+Compare tools.json against MemoryOS tests/data/preview-core28.json and actual
+discovery with the strict cross-repository command in ADR-0070. The signed
+Preview connection adds memory_overview, analyze_memory_text, get_project_summary
+and ledger. The released plugin contract remains unchanged. No additional OAuth
+scopes or widget mounts are needed. Use the exact project ID for summaries.
+For verification, request a single stats view, a literal count of a synthetic
+phrase, a project summary and a filtered ledger list. Never create a transaction
+for an availability check. A snapshot inspection uses an existing snapshot ID
+and both restore_state and record_restore_event set to false.

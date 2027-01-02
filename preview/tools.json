@@ -1,4 +1,22 @@
 {
+  "analyze_memory_text": {
+    "actions": [],
+    "parameters": [
+      "group_by",
+      "include_examples",
+      "match_mode",
+      "max_examples",
+      "phrase",
+      "since",
+      "until"
+    ],
+    "required": [
+      "phrase"
+    ],
+    "scopes": [
+      "memory:read"
+    ]
+  },
   "create_pending_decision": {
     "actions": [],
     "parameters": [
@@ -93,6 +111,74 @@
       "project",
       "since_cursor",
       "workstream"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "get_project_summary": {
+    "actions": [],
+    "parameters": [
+      "focus",
+      "project_id"
+    ],
+    "required": [],
+    "scopes": [
+      "memory:read"
+    ]
+  },
+  "ledger": {
+    "actions": [
+      "add_expense",
+      "list",
+      "summary",
+      "overview",
+      "update_transaction"
+    ],
+    "parameters": [
+      "action",
+      "amount",
+      "category",
+      "currency",
+      "date_from",
+      "date_to",
+      "expected_version",
+      "item",
+      "limit",
+      "max_amount",
+      "merchant",
+      "min_amount",
+      "months",
+      "note",
+      "offset",
+      "owner_timezone",
+      "patch",
+      "payment_method",
+      "project_id",
+      "query",
+      "transaction_date",
+      "transaction_id",
+      "transaction_type"
+    ],
+    "required": [
+      "action"
+    ],
+    "scopes": [
+      "memory:write"
+    ]
+  },
+  "memory_overview": {
+    "actions": [],
+    "parameters": [
+      "activity_type",
+      "group_by",
+      "limit",
+      "memory_type",
+      "section",
+      "since",
+      "top_n",
+      "until"
     ],
     "required": [],
     "scopes": [
