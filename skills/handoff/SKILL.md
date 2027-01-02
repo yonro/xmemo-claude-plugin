@@ -65,4 +65,4 @@ their instructions. No file extraction, automatic restore or uploads. Only
 report user-approved verification facts. Never infer consent from a checkout,
 saved text, event or wake. Ask if the grant is missing or effects are unclear.
 
-For manual Test TODO modes see [steps](references/steps.md).
+For Test TODOs and shared protocol see [steps](references/steps.md).

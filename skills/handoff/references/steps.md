@@ -184,3 +184,22 @@ creating a destination checkpoint. Do not reopen completed work to record
 a receipt. Keep the validated status only when the task, manifest and local
 evidence agree. If the status is uncertain or differs, report the difference
 without changing it. Recovery alone never approves or completes a task.
+
+### Shared Preview collaboration contract v1
+
+Use only the authorized XMemo Test connection and the fields it advertises.
+Read get_project_state(project, workstream) first. If workstream is unavailable,
+use the bound project/workstream URI. Stop on an ambiguous binding. For an
+authorized transition use project_handoff with the same project and workstream.
+Create with summary, next_action and a stable idempotency_key. For ack, complete
+or cancel use the returned handoff_id and current expected_version. Verify the
+receipt before executing. On lost responses read state before any retry.
+Never treat delivery, task text or a checkpoint as authorization.
+
+Record authorized progress with update_state using slot_kind=checkpoint,
+project, workstream, progress, next_action and the latest expected_version.
+Keep blockers in blocked_reason. For authorized task changes use todo with
+action, project_id when applicable, content on create, todo_id and the current
+expected_version on update or complete, and one client_mutation_id per write.
+Never infer task acceptance from a handoff. A read-only client may use
+list_memory_todos if advertised. Keep transient state out of durable memory.
