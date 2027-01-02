@@ -127,3 +127,17 @@ work. Prefix the result note with [rM] and a space before its outcome marker,
 where M is the new revision. Stop on conflict or missing receipt. If the
 worker is lost, the original coordinator may replace the exact revision
 after verification. This starts a manual handoff without inherited authority.
+
+### Acceptance and recovery on XMemo Test
+
+An approved step may be intermediate. Verify every goal and the actual tests.
+Only on explicit user acceptance, check the exact project TODO, then use
+`todo` with action `complete`, its `todo_id`, a fresh `client_mutation_id`
+and the current `expected_version` when available. Omit `project_id`, title,
+content, priority, due date and status. Never treat archive as deletion.
+
+A Snapshot receipt is scoped to its reporting connection. On another
+connection, the verify_locally flag means the destination still needs verification.
+Do not infer missing files, restore again or repeat a write from that flag.
+Compare the actual checkout and plan before continuing. Report work you
+cannot verify separately from the last recorded result.
