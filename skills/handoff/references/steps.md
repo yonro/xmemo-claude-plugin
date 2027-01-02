@@ -77,3 +77,19 @@ Only an open handoff, only on an explicit request. The history stays.
 Read only the matching plan or exact stream. Never retry a delegated claim. For manual handoffs only, `create` and `ack` may be repeated with
 the same content and the same `idempotency_key`; the other steps may not be repeated
 blindly.
+
+### Personal TODO assignment on XMemo Test
+
+Only for an explicit manual assignment on a confirmed personal project TODO,
+use project_handoff create on the original OpenAI connection with project,
+summary, next_action and idempotency_key todo:<UUID>:assign:<mode>.
+Use prefer for a named agent, only for an exclusive request (both require
+to_agent), or any for an open offer (omit to_agent). No delegated execution.
+Read the exact stream xmemo://project/<project>/workstream/todo-<UUID>.
+For a user-requested claim of one open assignment, ack the exact ID and
+expected_version. For prefer on another connection first confirm takeover
+with the user and set note [takeover]. Never substitute for only. Start once
+on fresh acceptance, within user scope and host permissions. Stop on replay,
+ambiguity or failure. For interrupted work verify effects and stop the prior
+worker before explicit reassignment by the original connection. Append
+:<prior handoff UUID> to the new assignment key. Never apply this to reviews.
