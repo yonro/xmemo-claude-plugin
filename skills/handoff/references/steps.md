@@ -168,3 +168,13 @@ commit to the worktree. Verify hashes, status and plan again. No automatic
 upload, reset, execution, commit or push. Stop on partial or repeated work.
 Report destination evidence separately. Save a receipt only with explicit
 permission, the original connection and the expected checkpoint version.
+
+Checkpoint versions belong to individual agents. Never reuse the sender's
+version for the destination. With explicit write permission and supported
+tools, read the destination agent's own checkpoint in the same workstream.
+If confirmed absent, first pin the verified manifest there with
+expected_version=0. Re-read it and check the source is unchanged. Report
+snapshot:restored:<WIP hash> only after local verification, with unchanged
+pins and the destination's current expected_version. On a conflict, missing
+fields or unbound connection, stop and report local recovery separately.
+Never switch accounts or close the sender's task to force a match.
