@@ -39,15 +39,15 @@ After each step, say in one line what is now true and who acts next. For inbox-o
 
 ## Preview coordination v2
 
-For “继续工作” or “continue work”, use the authorized project binding once.
-Read get_project_state on its exact stream. If workstream is missing on Events
-Preview, use xmemo://project/<key>/workstream/<stream>. L0 identifies scope,
-L1 the task. Read full L2 on recovery gaps, L3 dependencies on conflicts and
-L4 knowledge only for a relevant question. Status requests stay read-only.
+For “继续工作” or “continue work”, use the authorized project binding.
+L0/L1: get_project_state project=xmemo://project/<key>/plan/<slug> for a bound
+Preview plan. This includes full L2. For an exact stream use
+xmemo://project/<key>/workstream/<stream>. Check L3 dependencies on conflicts.
+Only query L4 knowledge if needed. Status stays read-only.
 
-Only when the user authorizes this specific TODO review may a coordinator
-create it with idempotency_key todo:<UUID>:delegate:<plan>. Revoke by cancelling
-the current ID and version from the original connection. Check local effects.
+With explicit TODO plan authorization create todo:<UUID>:delegate:<plan>
+as idempotency_key. For 2-4 goals use next_action steps:goal one|goal two.
+Only [approved] advances. Revoke current ID/version via original connection.
 For a single matching delegated claim_plan in the authenticated inbox, use
 project_handoff ack with project, exact ID, expected_version and note
 [claim:<plan>] using that plan slug. Stop on refusal, ambiguity, cancellation
