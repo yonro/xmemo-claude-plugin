@@ -1,1 +1,12 @@
-{"mcpServers":{"xmemo":{"type":"http","url":"https://preview.xmemo.dev/mcp"}}}
+{
+  "mcpServers": {
+    "xmemo": {
+      "type": "http",
+      "url": "https://preview.xmemo.dev/mcp",
+      "oauth": {
+        "clientId": "claude-code",
+        "scopes": "memory:read memory:write knowledge:read"
+      }
+    }
+  }
+}

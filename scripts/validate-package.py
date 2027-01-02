@@ -245,6 +245,13 @@ def validate_mcp(errors: list[str]) -> None:
         # offers it the plugin's own tool set instead of the generic one.
         "oauth": {"clientId": "claude-code", "scopes": "memory:read memory:write knowledge:read"},
     }}}
+    if PROFILE == "repo":
+        preview = load_json(ROOT / "preview" / ".mcp.json", errors)
+        expected_preview = {"mcpServers": {"xmemo": {
+            **expected_config["mcpServers"]["xmemo"], "url": "https://preview.xmemo.dev/mcp",
+        }}}
+        if preview != expected_preview:
+            fail(errors, "Preview must match the approved public OAuth identity and scopes on the Test endpoint")
     if config != expected_config:
         fail(errors, ".mcp.json must contain only the approved OAuth server fields")
     if server.get("type") != "http":

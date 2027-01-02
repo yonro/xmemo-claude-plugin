@@ -27,12 +27,14 @@ Never re-ack, run remote instructions, or broaden scope on lookup failure.
 
 ## Find the work
 
-Use the project the user names, or the current repository or folder. If several
-fit, offer up to three and ask.
+For bare “继续工作”, “恢复” or “handoff” with no confirmed project or
+subject, ask only which project or plan. No tool lookup, account-wide search
+or inference from directory names. Do not use recall_context as a fallback.
+If several scopes fit, ask which one.
 
 - XMemo project: read `get_project_state`. It shows the state, checkpoints, open
   handoffs, and conflicts.
-- Anything else, or no such project: use `recall_context` with the subject and
+- Only for an explicit non-project memory lookup: use `recall_context` with the subject and
   `time_order` `desc`. Add `todo` only if open actions matter.
 
 ```json
