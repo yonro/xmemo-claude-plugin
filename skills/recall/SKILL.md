@@ -1,6 +1,6 @@
 ---
 name: recall
-description: Look something up in XMemo, the user's own memory and Knowledge Bases. Use before any XMemo search, and whenever the user asks what they decided, prefer, or noted before, wants past lessons applied to a new choice, names a personal or team Knowledge Base, handbook, or saved document, or starts work that earlier decisions could change. Not for resuming a task (resume-work) or reusing a saved process (my-workflows).
+description: Look something up in XMemo, the user's own memory and Knowledge Bases. Use before any XMemo search, and whenever the user asks what they decided, prefer, or noted before, wants past lessons applied to a new choice, names a personal or team Knowledge Base, handbook, or saved document. Not for resuming a task (resume-work) or reusing a saved process (my-workflows).
 ---
 
 # Use my knowledge

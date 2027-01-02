@@ -133,10 +133,8 @@ jobs:
       - name: "G4: Claude strict validation on the artifact"
         run: claude plugin validate "$RUNNER_TEMP/stage" --strict
 
-      - name: "G5: Checkpoint hook runtime tests on the artifact"
-        env:
-          XMEMO_HOOK_PATH: ${{ runner.temp }}/stage/scripts/checkpoint-hook.js
-        run: node scripts/test-checkpoint-hook.js
+      - name: Check declarative artifact
+        run: test ! -e "$RUNNER_TEMP/stage/hooks" && test ! -e "$RUNNER_TEMP/stage/scripts"
 
       - name: "G10: Tool contract (no tool the service does not offer)"
         run: |

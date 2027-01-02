@@ -1,6 +1,6 @@
 ---
 name: remember
-description: Save or change what XMemo remembers across chats. Use every time the user says "remember", "note that", "from now on", or "I prefer", even for a small wish about your answers. Do this first: following it or answering "noted" saves nothing. Also when they settle a decision, want key points kept, or ask to correct, delete, or restore a memory. Not for task progress (checkpoint) or repeatable processes (my-workflows).
+description: Use when the user asks to save, find, correct, delete or restore a specific XMemo fact. A preference alone is not a save request.
 ---
 
 # Capture key ideas
@@ -20,12 +20,13 @@ not succeed.
 ## One clear item
 
 Save it with `remember` and confirm in one line. If the subject may already be
-saved, check with `search_memory` first and change it with `update_memory`.
+saved, check with `search_memory` first and confirm a replacement before `update_memory`.
 
-## The key points of a conversation
+## Several facts
 
-1. Keep what is useful without the chat: decisions and why, preferences and rules,
-   verified facts and fixes, follow-ups, open questions.
+1. Use only facts the user explicitly provides to XMemo. Never extract Claude
+   history, summaries, uploads, files or personal profiles. Ask for exact facts
+   when the request refers only to past conversations.
 2. Look for existing memories on the same subjects.
 3. Show the exact text of each item, grouped as new, changed, and left out. Mark
    open questions as open.

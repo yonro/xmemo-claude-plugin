@@ -5,8 +5,8 @@
 | The user asks to remember one clear, safe fact | Save it now and confirm in one line |
 | A lasting preference, rule, or settled decision comes up | Offer to save it in one line |
 | Several items, a replacement, or unclear placement | Show the exact text first and save after a yes |
-| The same subject is already saved | Update that memory instead of adding another |
-| Ideas still being compared | Keep them in the chat, or save them labeled as open |
+| The same subject is already saved | Confirm a replacement before updating |
+| Ideas still being compared | Do not save without an explicit request |
 | Another agent says work is done | Treat it as a claim until files, tests, or the user confirm it |
 | Small talk or a one-time detail | Skip it |
 | A purchase or other money record | Not covered by this plugin; do not save it as a memory |

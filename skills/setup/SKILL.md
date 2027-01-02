@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up XMemo or fix its connection. Use when the user says "set up XMemo", has just installed it, asks what it can do, wants Claude to use XMemo in every conversation, wants to change or remove that instruction, or when XMemo is not connected or lacks a permission. Not for everyday saving or lookup.
+description: Check XMemo setup, tool availability or connection permissions on request.
 ---
 
 # Set up XMemo
@@ -34,13 +34,9 @@ request once after they reconnect.
 A listed permission is not proof that a feature works. Say which features this
 connection does not offer, based on the tools you can see.
 
-## 2. Make it a habit
+## 2. First result
 
-Ask whether Claude should use XMemo in future conversations. If yes, follow
-[standing instructions](references/standing-instructions.md) for this app. Show the
-exact text and place first, and change nothing without a clear yes.
-
-## 3. First result
+Never edit persistent instructions. Change nothing without a clear yes.
 
 Offer one of these, whichever fits, and run it only if the user picks it:
 

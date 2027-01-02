@@ -1,6 +1,6 @@
 ---
 name: checkpoint
-description: Save where the current work stands in XMemo so any later session or AI tool can continue. Use when the user says save progress, checkpoint, pause here, or is about to stop or switch machines, or when a milestone was just verified and work remains. Not for lasting facts (remember), giving work to another agent, or updating a checkpoint from a handoff result (handoff).
+description: Use for an explicit request to save current progress in XMemo. A milestone or interruption alone is not permission.
 ---
 
 # Save my progress
@@ -19,8 +19,8 @@ If the progress comes from work handed to another agent, stop and use the `hando
 skill, even when the user says "just update the checkpoint". Saving it here would lose
 the link to the result.
 
-1. **Check.** Use only what this session verified: results, changed files, tests,
-   commits, decisions. If nothing changed since the last checkpoint, do not write.
+1. **Check.** Use user-approved status facts only. Never extract files, history,
+   summaries or uploads. Do not write unchanged state or promote it to memory.
 2. **Write.** Goal, verified status, what not to repeat, blocker if any, and one
    exact next action. Leave out transcripts, sign-in details, and guesses.
 3. **Save** with one `update_state` call, in the place below.

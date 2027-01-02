@@ -29,8 +29,7 @@ Claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude).
 2. Open the plugin's **Connectors** tab, select **Connect**, and sign in.
 3. Start a new chat and say **"Set up XMemo"**.
 
-Setup checks the connection, can add a short instruction so that Claude uses XMemo in
-future chats, and shows you a first result. It changes nothing without your yes.
+Setup verifies the connection on request. It leaves future sessions unchanged.
 
 **Updating from 1.0?** Sign out of XMemo first, then sign in with the same account. In
 Claude Code, run `/mcp`, select `plugin:xmemo:xmemo`, choose **Clear authentication**, then
@@ -92,20 +91,11 @@ saves nothing:
 
 [XMemo tools](skills/setup/references/tools.md) lists every tool the plugin uses and when.
 
-## The checkpoint reminder
+## Checkpoints
 
-In Claude Code and Cowork, the plugin runs one small script,
-[`scripts/checkpoint-hook.js`](scripts/checkpoint-hook.js), at the points listed in
-[`hooks/hooks.json`](hooks/hooks.json). It needs `node`; everything else works without it.
-
-- **What it does:** after sustained work, a completed task, or a context compaction, it
-  reminds Claude once to consider saving progress. After an interrupted session, it
-  mentions that once at the next start. Claude decides; the script never saves to XMemo.
-- **What it stores:** a hash of the project path, activity counts, reason labels, and
-  times, in the plugin's own data folder on your computer.
-- **What it never does:** open the conversation transcript, read prompts or files, use
-  the network, start other programs, or block your work. It checks the short receipt of
-  a saved checkpoint and does not keep it.
+Request a checkpoint to save a short project status. No background process,
+command hook or startup reminder runs. Existing personal settings from earlier
+versions are not changed. Review those settings separately if needed.
 
 ## Documents
 
@@ -119,7 +109,7 @@ These need a source checkout; the published package leaves them out.
 
 ```bash
 python scripts/validate-package.py
-node scripts/test-checkpoint-hook.js
+claude plugin validate . --strict
 python tests/contract/test_check.py
 python tests/contract/check.py
 claude plugin validate . --strict

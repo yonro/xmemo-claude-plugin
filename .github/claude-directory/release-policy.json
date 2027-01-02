@@ -21,6 +21,7 @@
     ".gitignore",
     ".github/**",
     "docs/**",
+    "preview/**",
     "tests/**",
     "scripts/test-checkpoint-hook.js",
     "scripts/validate-package.py"

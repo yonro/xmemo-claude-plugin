@@ -7,34 +7,21 @@ The XMemo Claude plugin connects Claude to the hosted XMemo MCP service. The plu
 1. Claude connects to `https://xmemo.dev/mcp`.
 2. The user signs in to XMemo and authorizes the requested OAuth scopes.
 3. Claude may retrieve scoped XMemo content relevant to the user's request.
-4. Claude may create or modify XMemo data only when the user or active workflow requests it.
+4. Claude may create or modify XMemo data only when the user requests it.
 
 ## Checkpoints
 
-Working checkpoints are saved when a Skill calls for one after a project
-milestone, when the user runs `/xmemo:checkpoint`, or when the lifecycle Hook
-reminds Claude at a material boundary.
-
-The plugin includes a Claude Code lifecycle Hook that helps prevent meaningful
-work from being lost between sessions. It stores only minimal local metadata in
-Claude's persistent plugin data directory: a project-path hash, activity counts,
-checkpoint reasons, timestamps, and an interruption marker. It inspects only
-the bounded receipt text of a saved checkpoint and never persists tool responses.
-It does not inspect or persist the Claude transcript, prompts, assistant messages,
-memory content, sign-in details, or source-file contents.
-
-The Hook never sends local metadata to XMemo. At a material checkpoint, it gives
-Claude one continuation reminder. Claude then applies the active Skill's
-verification and memory policy before any `update_state` call is made through
-the authorized XMemo MCP connection.
+Only an explicit save request starts a checkpoint. No lifecycle monitoring,
+local counters, chat history, uploads or file contents are used for this.
+A status report is separate from lasting memories.
 
 The service may process the memories, decisions, preferences, progress, to-dos, handoffs, and saved workflows that the user chooses to send. A handoff can be read by the people and AI tools with access to the same XMemo project. This data supports recall, search, continuity, review, export, and user-directed lifecycle operations.
 
 With the `knowledge:read` scope, Claude may also search the XMemo Knowledge Bases the sign-in can read. The plugin does not request `knowledge:write`, so it cannot create or change Knowledge Base content.
 
-## Standing instructions
+## Session boundaries
 
-During setup, Claude can offer a short instruction so that it uses XMemo in later conversations. In Claude Code, it writes this text to the user's personal or project instruction file only after showing the exact text and place and getting a yes. It adds or replaces only its own section and can remove it on request. In the Claude app and Cowork, the user adds the text themself. The plugin does not read or change Claude's own memory or chat history.
+No editing of persistent instructions, profiling or reading Claude history.
 
 ## Sign-in
 

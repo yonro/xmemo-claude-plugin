@@ -42,7 +42,7 @@ jobs:
         run: |
           claude plugin validate . --strict
           python scripts/validate-package.py
-          node scripts/test-checkpoint-hook.js
+          test ! -e hooks && test ! -e scripts/checkpoint-hook.js
           python tests/contract/test_check.py
           python tests/contract/check.py --release
 
