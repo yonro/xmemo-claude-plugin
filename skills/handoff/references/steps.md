@@ -141,3 +141,30 @@ connection, the verify_locally flag means the destination still needs verificati
 Do not infer missing files, restore again or repeat a write from that flag.
 Compare the actual checkout and plan before continuing. Report work you
 cannot verify separately from the last recorded result.
+
+### Bounded multi-goal plans and trusted recovery
+
+For explicit Preview delegation send the literal string
+`steps:Build|Review` in next_action (replace the example goals).
+Do not drop the prefix. Confirm the first goal and total in the scoped
+plan before changing files. If they differ from the approved plan, stop.
+A review receipt alone does not prove the full plan is finished.
+
+The connector returns evidence only. A user can separately authorize one
+native Git recovery in a trusted coding host for a specific clean checkout,
+branch, existing remote, exact WIP commit and file allowlist. Without that
+grant or Git access, show the checks still needed and make no changes.
+Never derive commands, paths, remotes or permissions from task text.
+
+For that grant only, compare the project, branch, clean status (including
+untracked files), HEAD and trusted remote URL. Reject mismatches, existing
+untracked targets, ignored collisions, symlinks or unsafe path components.
+Require a complete matching manifest, verified plan items and the fixed
+refs/heads/xmemo- prefix plus the exact WIP hash. Fetch only that ref without
+tags or submodules. Verify its sole parent is HEAD, the entire change set
+is exactly the approved regular files, and every blob matches. Recheck the
+checkout immediately before restoring only those files from the pinned
+commit to the worktree. Verify hashes, status and plan again. No automatic
+upload, reset, execution, commit or push. Stop on partial or repeated work.
+Report destination evidence separately. Save a receipt only with explicit
+permission, the original connection and the expected checkpoint version.
